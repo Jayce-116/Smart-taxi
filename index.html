@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Taxi Uganda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+<style>
+:root{
+  --navy:#1a2b5e; --navy-h:#152349; --navy-d:#0f1a3d;
+  --navy-mid:#243572; --navy-l:#e8ecf8; --navy-xl:#f0f3fb;
+  --orange:#f97316; --orange-h:#ea6c0a; --orange-l:#fff1e6; --orange-xl:#fff8f3;
+  --red:#dc2626; --red-h:#b91c1c; --red-l:#fee2e2;
+  --teal:#0d9488; --teal-l:#ccfbf1;
+  --green:#16a34a; --green-l:#dcfce7;
+  --white:#fff; --off:#f8fafc; --border:#dde3f0;
+  --text:#111827; --text2:#4b5563; --text3:#9ca3af;
+  --shadow:0 1px 3px rgba(26,43,94,.07),0 4px 12px rgba(26,43,94,.06);
+  --shadow-md:0 4px 16px rgba(26,43,94,.12),0 1px 3px rgba(26,43,94,.06);
+  --shadow-lg:0 12px 40px rgba(26,43,94,.18),0 2px 8px rgba(26,43,94,.08);
+  --shadow-o:0 4px 18px rgba(249,115,22,.35);
+  --r:12px; --rs:8px; --rl:20px; --rp:999px;
+  --tr:.22s cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--off);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:var(--off);} ::-webkit-scrollbar-thumb{background:var(--navy-l);border-radius:3px;}
+
+.page{display:none;min-height:100vh;}
+.page.active{display:block;animation:pgIn .3s ease both;}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── NAV ── */
+nav{background:var(--navy);position:sticky;top:0;z-index:300;box-shadow:0 2px 12px rgba(26,43,94,.3);}
+.nav-inner{max-width:1280px;margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;gap:16px;}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0;cursor:pointer;}
+.logo-icon{width:40px;height:40px;background:var(--orange);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;transition:var(--tr);box-shadow:0 2px 8px rgba(249,115,22,.4);}
+.logo:hover .logo-icon{transform:scale(1.06);background:var(--orange-h);}
+.logo-text{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.1rem;color:#fff;line-height:1.1;}
+.logo-text small{display:block;font-size:.56rem;color:rgba(255,255,255,.5);font-weight:500;letter-spacing:1.2px;}
+.nav-links{display:flex;align-items:center;gap:2px;margin:0 auto;}
+.nl{display:flex;align-items:center;gap:5px;padding:7px 14px;border-radius:var(--rp);border:none;background:none;font-family:'Inter',sans-serif;font-size:.82rem;font-weight:500;color:rgba(255,255,255,.7);cursor:pointer;transition:var(--tr);white-space:nowrap;}
+.nl:hover{background:rgba(255,255,255,.1);color:#fff;}
+.nl.active{background:var(--orange);color:#fff;font-weight:600;}
+.nav-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.live-pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.85);padding:5px 12px;border-radius:var(--rp);font-size:.7rem;font-weight:600;letter-spacing:.3px;}
+@keyframes lp{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(74,222,128,.5)}50%{opacity:.7;box-shadow:0 0 0 5px transparent}}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:lp 2s infinite;}
+.btn-nav-out{background:none;border:1.5px solid rgba(255,255,255,.3);color:rgba(255,255,255,.85);padding:7px 16px;border-radius:var(--rp);font-family:'Inter',sans-serif;font-size:.8rem;font-weight:500;cursor:pointer;transition:var(--tr);}
+.btn-nav-out:hover{border-color:#fff;color:#fff;}
+.btn-nav-fill{background:var(--orange);color:#fff;border:none;padding:7px 18px;border-radius:var(--rp);font-family:'Inter',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:var(--tr);}
+.btn-nav-fill:hover{background:var(--orange-h);transform:translateY(-1px);box-shadow:var(--shadow-o);}
+.user-chip{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:var(--rp);cursor:pointer;transition:var(--tr);}
+.user-chip:hover{background:rgba(255,255,255,.18);border-color:var(--orange);}
+.u-av{width:32px;height:32px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:.85rem;color:#fff;font-weight:700;}
+.u-name{font-size:.78rem;font-weight:600;color:#fff;}
+.u-role{font-size:.64rem;color:rgba(255,255,255,.5);}
+
+/* ── HERO ── */
+.hero{background:linear-gradient(140deg,var(--navy-d) 0%,var(--navy) 45%,#1e3070 100%);position:relative;overflow:hidden;padding:64px 28px 60px;}
+.hero::before{content:'';position:absolute;top:-100px;right:-80px;width:420px;height:420px;background:radial-gradient(circle,rgba(249,115,22,.14),transparent 70%);pointer-events:none;}
+.hero-grid{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 340px;gap:48px;align-items:center;}
+.hero-live{display:inline-flex;align-items:center;gap:7px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.25);color:#4ade80;padding:5px 14px;border-radius:var(--rp);font-size:.7rem;font-weight:600;letter-spacing:.5px;margin-bottom:20px;}
+.hero-live span{width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block;animation:lp 2s infinite;}
+.hero h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.7rem;font-weight:800;color:#fff;line-height:1.15;margin-bottom:8px;}
+.hero h1 em{color:var(--orange);font-style:italic;display:block;}
+.hero-sub{color:rgba(255,255,255,.65);font-size:.95rem;line-height:1.7;margin-bottom:28px;max-width:520px;}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px;}
+.btn-o{background:var(--orange);color:#fff;border:none;padding:11px 22px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:var(--tr);display:inline-flex;align-items:center;gap:7px;}
+.btn-o:hover{background:var(--orange-h);transform:translateY(-2px);box-shadow:var(--shadow-o);}
+.btn-ghost{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.25);color:#fff;padding:11px 20px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;transition:var(--tr);display:inline-flex;align-items:center;gap:7px;}
+.btn-ghost:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.5);}
+.hero-stats{display:flex;gap:36px;}
+.hs-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.7rem;font-weight:800;color:var(--orange);}
+.hs-lbl{font-size:.7rem;color:rgba(255,255,255,.5);font-weight:500;letter-spacing:.5px;margin-top:1px;}
+.hcard{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:var(--rl);padding:28px;backdrop-filter:blur(12px);transition:var(--tr);cursor:pointer;position:relative;overflow:hidden;}
+.hcard::before{content:'';position:absolute;top:-60px;right:-60px;width:160px;height:160px;background:rgba(249,115,22,.08);border-radius:50%;}
+.hcard:hover{background:rgba(255,255,255,.12);border-color:rgba(249,115,22,.5);transform:translateY(-4px);box-shadow:0 20px 50px rgba(0,0,0,.3);}
+.hcard-badge{position:absolute;top:14px;right:14px;background:rgba(249,115,22,.2);color:var(--orange);padding:3px 10px;border-radius:var(--rp);font-size:.68rem;font-weight:600;border:1px solid rgba(249,115,22,.3);}
+.hcard-ico{font-size:3rem;margin-bottom:14px;display:block;}
+.hcard h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;font-weight:700;color:#fff;margin-bottom:7px;}
+.hcard p{font-size:.78rem;color:rgba(255,255,255,.6);line-height:1.6;}
+.hcard-cta{margin-top:16px;background:rgba(249,115,22,.2);border:1px solid rgba(249,115,22,.35);color:var(--orange);padding:8px 14px;border-radius:var(--rs);font-size:.76rem;font-weight:600;display:inline-block;}
+
+/* ── SHARED ── */
+.wrap{max-width:1280px;margin:0 auto;padding:36px 28px;}
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.sec-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+.sec-link{font-size:.82rem;color:var(--orange);font-weight:600;cursor:pointer;border:none;background:none;font-family:'Inter',sans-serif;transition:var(--tr);}
+.sec-link:hover{color:var(--orange-h);}
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--rp);font-size:.68rem;font-weight:600;}
+.co{background:var(--orange-l);color:var(--orange);}
+.cn{background:var(--navy-l);color:var(--navy);}
+.ct{background:var(--teal-l);color:var(--teal);}
+.cr{background:var(--red-l);color:var(--red);}
+.cg{background:var(--green-l);color:var(--green);}
+.cm{background:var(--off);color:var(--text3);border:1px solid var(--border);}
+
+/* ── FORM FIELDS ── */
+.fg{margin-bottom:14px;}
+.fl{font-size:.76rem;color:var(--text2);margin-bottom:5px;display:block;font-weight:500;}
+.fi,.fs{width:100%;padding:10px 13px;background:var(--off);border:1.5px solid var(--border);border-radius:var(--rs);color:var(--text);font-size:.86rem;font-family:'Inter',sans-serif;outline:none;transition:var(--tr);}
+.fi:focus,.fs:focus{border-color:var(--orange);background:#fff;box-shadow:0 0 0 3px rgba(249,115,22,.1);}
+.fi::placeholder{color:var(--text3);}
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field-icon{position:relative;}
+.field-icon .fi{padding-left:38px;}
+.field-icon .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.9rem;pointer-events:none;}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:.9rem;color:var(--text3);}
+.form-err{color:var(--red);font-size:.76rem;margin-top:4px;display:none;}
+.form-success{color:var(--teal);font-size:.76rem;margin-top:4px;display:none;}
+
+/* ── BUTTONS FULL WIDTH ── */
+.btn-full{width:100%;padding:12px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:var(--tr);border:none;}
+.btn-full-o{background:var(--orange);color:#fff;}
+.btn-full-o:hover{background:var(--orange-h);transform:translateY(-1px);box-shadow:var(--shadow-o);}
+.btn-full-n{background:var(--navy);color:#fff;}
+.btn-full-n:hover{background:var(--navy-h);transform:translateY(-1px);}
+.btn-full-r{background:var(--red);color:#fff;}
+.btn-full-r:hover{background:var(--red-h);}
+.btn-out{background:none;border:1.5px solid var(--border);color:var(--text2);padding:10px;border-radius:var(--rs);font-family:'Inter',sans-serif;cursor:pointer;transition:var(--tr);font-size:.84rem;}
+.btn-out:hover{border-color:var(--orange);color:var(--orange);}
+
+/* ── STAT STRIP ── */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px;}
+.ssc{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:18px 20px;text-align:center;transition:var(--tr);box-shadow:var(--shadow);}
+.ssc:hover{border-color:var(--orange);transform:translateY(-3px);box-shadow:var(--shadow-md);}
+.ssc-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.55rem;font-weight:800;color:var(--navy);margin-bottom:3px;}
+.ssc-lbl{font-size:.7rem;color:var(--text3);}
+
+/* ── STEPS ── */
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px;}
+.step{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:20px;transition:var(--tr);box-shadow:var(--shadow);}
+.step:hover{border-color:var(--orange);transform:translateY(-3px);box-shadow:var(--shadow-md);}
+.step-num{width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:12px;transition:var(--tr);}
+.step:hover .step-num{background:var(--orange);}
+.step h4{font-family:'Plus Jakarta Sans',sans-serif;font-size:.88rem;font-weight:700;margin-bottom:5px;}
+.step p{font-size:.76rem;color:var(--text2);line-height:1.55;}
+
+/* ── PILL STRIP ── */
+.pill-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;}
+.cpill{display:flex;align-items:center;gap:6px;padding:7px 15px;background:var(--white);border:1.5px solid var(--border);border-radius:var(--rp);font-size:.78rem;font-weight:500;color:var(--text2);cursor:pointer;transition:var(--tr);white-space:nowrap;box-shadow:var(--shadow);}
+.cpill:hover{border-color:var(--orange);color:var(--orange);background:var(--orange-xl);transform:translateY(-2px);}
+.cpill.active{border-color:var(--orange);color:var(--orange);background:var(--orange-xl);font-weight:600;}
+
+/* ── NEED BAR ── */
+.need-bar{background:var(--navy);border-radius:var(--r);padding:20px 24px;margin-bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;transition:var(--tr);}
+.need-bar:hover{box-shadow:0 4px 18px rgba(26,43,94,.4);}
+.need-bar-l h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:1rem;font-weight:700;color:#fff;margin-bottom:3px;}
+.need-bar-l p{font-size:.78rem;color:rgba(255,255,255,.6);}
+.need-bar-r{display:flex;gap:8px;flex-wrap:wrap;}
+.btn-o-sm{background:var(--orange);color:#fff;border:none;padding:8px 16px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:var(--tr);display:inline-flex;align-items:center;gap:5px;}
+.btn-o-sm:hover{background:var(--orange-h);transform:translateY(-1px);}
+.btn-w-out{background:none;border:1.5px solid rgba(255,255,255,.3);color:rgba(255,255,255,.9);padding:8px 16px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.8rem;cursor:pointer;transition:var(--tr);}
+.btn-w-out:hover{border-color:#fff;color:#fff;}
+.btn-red-sm{background:var(--red);color:#fff;border:none;padding:8px 14px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:var(--tr);}
+.btn-red-sm:hover{background:var(--red-h);}
+
+/* ── SERVICES HERO ── */
+.srv-hero{background:linear-gradient(140deg,var(--navy-d),var(--navy));padding:36px 28px;}
+.srv-hero-inner{max-width:1280px;margin:0 auto;}
+.srv-hero h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.8rem;font-weight:800;color:#fff;margin-bottom:6px;}
+.srv-hero p{color:rgba(255,255,255,.6);font-size:.88rem;}
+
+/* ── SERVICE CARDS ── */
+.srv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:32px;}
+.srv-card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:24px;cursor:pointer;transition:var(--tr);position:relative;box-shadow:var(--shadow);overflow:hidden;}
+.srv-card:hover{border-color:var(--orange);transform:translateY(-4px);box-shadow:var(--shadow-lg);}
+.srv-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--orange);transform:scaleX(0);transition:var(--tr);transform-origin:left;}
+.srv-card:hover::after{transform:scaleX(1);}
+.srv-icon-wrap{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:16px;transition:var(--tr);}
+.srv-card:hover .srv-icon-wrap{transform:scale(1.08);}
+.ico-o{background:var(--orange-l);}
+.ico-n{background:var(--navy-l);}
+.ico-r{background:var(--red-l);}
+.ico-t{background:var(--teal-l);}
+.srv-badge{position:absolute;top:16px;right:16px;}
+.srv-card h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:.98rem;font-weight:700;margin-bottom:6px;}
+.srv-card p{font-size:.78rem;color:var(--text2);line-height:1.6;margin-bottom:14px;}
+.srv-lock-row{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--navy-xl);border:1px solid var(--navy-l);border-radius:var(--rs);}
+.srv-lock-row span{font-size:.74rem;color:var(--navy);font-weight:500;flex:1;}
+.srv-lock-btn{background:var(--navy);color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:.72rem;font-weight:600;cursor:pointer;transition:var(--tr);font-family:'Inter',sans-serif;}
+.srv-lock-btn:hover{background:var(--orange);}
+.srv-free-row{display:flex;align-items:center;gap:6px;font-size:.74rem;color:var(--teal);font-weight:500;}
+
+/* ── BOOKING MAP ── */
+.booking-layout{display:grid;grid-template-columns:1fr 380px;gap:20px;margin-bottom:32px;}
+#map{border-radius:var(--r);border:1.5px solid var(--border);height:420px;width:100%;box-shadow:var(--shadow);}
+.map-info-bar{background:var(--navy);border-radius:0 0 var(--r) var(--r);padding:10px 14px;display:flex;gap:16px;font-size:.76rem;color:rgba(255,255,255,.8);}
+.map-info-bar span b{color:var(--orange);}
+
+.bpanel{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:22px;box-shadow:var(--shadow);}
+.bpanel h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:.98rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:7px;}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.mpill{background:var(--off);border:1.5px solid var(--border);border-radius:var(--rs);padding:9px 10px;cursor:pointer;transition:var(--tr);text-align:center;}
+.mpill:hover{border-color:var(--orange);background:var(--orange-xl);}
+.mpill.sel{border-color:var(--orange);background:var(--orange-xl);}
+.mpill-ico{font-size:1.1rem;display:block;margin-bottom:2px;}
+.mpill-nm{font-size:.68rem;color:var(--text2);}
+.mpill.sel .mpill-nm{color:var(--orange);font-weight:600;}
+.ai-hint{background:linear-gradient(135deg,var(--navy-xl),#eef1fb);border:1px solid var(--navy-l);border-radius:var(--rs);padding:9px 12px;margin-bottom:12px;font-size:.75rem;color:var(--navy);display:flex;gap:6px;align-items:flex-start;line-height:1.5;}
+.fare-box{background:var(--off);border:1.5px solid var(--border);border-radius:var(--rs);padding:13px;margin-bottom:12px;display:none;}
+.fare-box.show{display:block;animation:pgIn .3s ease both;}
+.frow{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:.8rem;}
+.frow:last-child{margin-bottom:0;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;}
+.frow span{color:var(--text2);}
+.frow b{font-family:'Plus Jakarta Sans',sans-serif;}
+.frow-t{color:var(--orange) !important;font-size:.95rem !important;}
+.drv-box{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:var(--rs);padding:12px;margin-bottom:12px;display:none;align-items:center;gap:10px;}
+.drv-box.show{display:flex;animation:pgIn .3s ease both;}
+.drv-av{width:40px;height:40px;border-radius:50%;background:var(--orange-l);border:2px solid var(--orange);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.drv-info{flex:1;}
+.drv-n{font-weight:600;font-size:.84rem;margin-bottom:1px;}
+.drv-m{font-size:.7rem;color:var(--text2);}
+.drv-eta{font-family:'Plus Jakarta Sans',sans-serif;color:var(--orange);font-size:.82rem;font-weight:700;}
+.safety-row{display:flex;gap:7px;margin-top:9px;}
+.btn-sos{flex:1;background:var(--red-l);border:1.5px solid var(--red);color:var(--red);padding:8px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.76rem;font-weight:600;cursor:pointer;transition:var(--tr);}
+.btn-sos:hover{background:var(--red);color:#fff;}
+.btn-sh{flex:1;background:var(--navy-l);border:1.5px solid var(--navy-l);color:var(--navy);padding:8px;border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:.76rem;font-weight:600;cursor:pointer;transition:var(--tr);}
+.btn-sh:hover{background:var(--navy);color:#fff;}
+
+/* SmartCard */
+.sc-card{background:linear-gradient(135deg,var(--navy-d),var(--navy-mid));border-radius:var(--r);padding:20px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;transition:var(--tr);cursor:pointer;position:relative;overflow:hidden;}
+.sc-card::before{content:'';position:absolute;top:-50px;right:-50px;width:150px;height:150px;background:rgba(249,115,22,.1);border-radius:50%;}
+.sc-card:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(26,43,94,.4);}
+.sc-name{font-family:'Plus Jakarta Sans',sans-serif;font-size:.9rem;font-weight:700;color:#fff;margin-bottom:9px;display:flex;align-items:center;gap:7px;}
+.sc-lbl{font-size:.68rem;color:rgba(255,255,255,.5);margin-bottom:2px;}
+.sc-bal{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.65rem;font-weight:800;color:#fff;}
+.sc-num{font-size:.68rem;color:rgba(255,255,255,.45);margin-bottom:8px;}
+.sc-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.btn-tu{border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;padding:6px 14px;border-radius:var(--rp);font-size:.74rem;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);}
+.btn-tu:hover{background:var(--orange);border-color:var(--orange);}
+
+/* Guest prompt */
+.guest-prompt{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:40px;text-align:center;box-shadow:var(--shadow);}
+
+/* ── DRIVER DASH ── */
+.dw{max-width:1280px;margin:0 auto;padding:32px 28px;}
+.dw-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;gap:12px;flex-wrap:wrap;}
+.dw-top h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:3px;}
+.dw-top p{font-size:.82rem;color:var(--text2);}
+.otog{display:flex;align-items:center;gap:9px;background:var(--white);border:1.5px solid var(--border);padding:8px 16px;border-radius:var(--rp);box-shadow:var(--shadow);transition:var(--tr);}
+.otog:hover{border-color:var(--orange);}
+.odot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+.odot.on{box-shadow:0 0 0 3px rgba(22,163,74,.2);animation:lp 2s infinite;}
+.odot.off{background:var(--text3);box-shadow:none;animation:none;}
+.olbl{font-size:.8rem;font-weight:600;}
+.togbtn{background:none;border:1.5px solid var(--border);color:var(--text2);padding:3px 10px;border-radius:var(--rp);font-size:.7rem;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);}
+.togbtn:hover{border-color:var(--orange);color:var(--orange);}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.dsc{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;transition:var(--tr);box-shadow:var(--shadow);}
+.dsc:hover{border-color:var(--orange);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.dsc-ico{font-size:1.2rem;margin-bottom:7px;}
+.dsc-v{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.35rem;font-weight:800;margin-bottom:2px;}
+.dsc-l{font-size:.7rem;color:var(--text3);}
+.dsc-ch{font-size:.68rem;color:var(--teal);margin-top:2px;}
+.ai-tip{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fde68a;border-radius:var(--rs);padding:12px 16px;margin-bottom:18px;font-size:.8rem;color:#92400e;display:flex;gap:8px;}
+.dgrid{display:grid;grid-template-columns:1fr 320px;gap:18px;}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.sh h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:.95rem;font-weight:700;}
+.rc{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:9px;transition:var(--tr);box-shadow:var(--shadow);}
+.rc:hover{border-color:var(--orange);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.rct{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px;}
+.rr{font-weight:600;font-size:.86rem;margin-bottom:3px;}
+.rm{font-size:.72rem;color:var(--text2);display:flex;gap:8px;flex-wrap:wrap;}
+.rf{font-family:'Plus Jakarta Sans',sans-serif;color:var(--orange);font-size:1rem;font-weight:700;}
+.ract{display:flex;gap:7px;}
+.btn-acc{flex:1;background:var(--navy);color:#fff;border:none;padding:8px;border-radius:var(--rs);font-size:.76rem;font-weight:600;cursor:pointer;transition:var(--tr);font-family:'Inter',sans-serif;}
+.btn-acc:hover{background:var(--orange);}
+.btn-dec{flex:1;background:none;border:1.5px solid var(--border);color:var(--text2);padding:8px;border-radius:var(--rs);font-size:.76rem;cursor:pointer;transition:var(--tr);font-family:'Inter',sans-serif;}
+.btn-dec:hover{border-color:var(--red);color:var(--red);}
+#driver-map{border-radius:var(--r);border:1.5px solid var(--border);height:100%;min-height:340px;}
+
+/* ── ADMIN ── */
+.aw{max-width:1280px;margin:0 auto;padding:32px 28px;}
+.aw-hero{background:linear-gradient(140deg,var(--navy-d),var(--navy));border-radius:var(--r);padding:22px 24px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;}
+.aw-hero h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:3px;}
+.aw-hero p{font-size:.8rem;color:rgba(255,255,255,.55);}
+.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.asc{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;transition:var(--tr);box-shadow:var(--shadow);}
+.asc:hover{border-color:var(--orange);transform:translateY(-2px);}
+.asc-v{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800;margin:6px 0 2px;color:var(--navy);}
+.asc-l{font-size:.7rem;color:var(--text3);}
+.alyt{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;}
+#admin-map{border-radius:var(--r);border:1.5px solid var(--border);height:290px;}
+.alert-c{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:13px 14px;margin-bottom:8px;transition:var(--tr);box-shadow:var(--shadow);}
+.alert-c:hover{box-shadow:var(--shadow-md);}
+.alert-c.danger{border-left:3px solid var(--red);}
+.alert-c.warn{border-left:3px solid var(--orange);}
+.alert-c.info{border-left:3px solid var(--navy);}
+.at-t{font-size:.8rem;font-weight:600;margin-bottom:2px;}
+.at-d{font-size:.7rem;color:var(--text2);margin-bottom:8px;}
+.abtns{display:flex;gap:6px;}
+.abf{background:var(--red-l);border:1px solid var(--red);color:var(--red);padding:4px 10px;border-radius:6px;font-size:.7rem;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);}
+.abf:hover{background:var(--red);color:#fff;}
+.abo{background:var(--navy-l);border:1px solid var(--navy);color:var(--navy);padding:4px 10px;border-radius:6px;font-size:.7rem;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);}
+.abo:hover{background:var(--orange);border-color:var(--orange);color:#fff;}
+table{width:100%;border-collapse:collapse;font-size:.78rem;}
+th{text-align:left;padding:9px 12px;color:var(--text3);font-weight:500;font-size:.68rem;letter-spacing:.5px;border-bottom:1px solid var(--border);}
+td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:var(--off);}
+.drn{font-weight:600;font-size:.8rem;}
+.dri{font-size:.68rem;color:var(--text3);}
+.btn-app{background:var(--navy-l);border:1px solid var(--navy);color:var(--navy);padding:4px 10px;border-radius:6px;font-size:.7rem;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);margin-right:4px;}
+.btn-app:hover{background:var(--orange);border-color:var(--orange);color:#fff;}
+.btn-rej{background:var(--red-l);border:1px solid var(--red);color:var(--red);padding:4px 10px;border-radius:6px;font-size:.7rem;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);}
+.btn-rej:hover{background:var(--red);color:#fff;}
+.aigrid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:16px;}
+.aic{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;transition:var(--tr);box-shadow:var(--shadow);}
+.aic:hover{border-color:var(--orange);transform:translateY(-2px);}
+.aico{font-size:1.3rem;margin-bottom:7px;}
+.ait{font-family:'Plus Jakarta Sans',sans-serif;font-size:.86rem;font-weight:700;margin-bottom:5px;}
+.aib{font-size:.76rem;color:var(--text2);line-height:1.55;}
+.aih{color:var(--orange);font-weight:600;}
+
+/* ── TRANSACTIONS ── */
+.txw{max-width:860px;margin:0 auto;padding:32px 28px;}
+.txtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+.txtop h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.55rem;font-weight:800;}
+.bbal{background:linear-gradient(135deg,var(--navy-d),var(--navy));border-radius:var(--rs);padding:10px 16px;text-align:right;}
+.bbal span{font-size:.67rem;color:rgba(255,255,255,.5);display:block;}
+.bbal b{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;color:var(--orange);}
+.txsum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+.txsc{background:var(--white);border:1.5px solid var(--border);border-radius:var(--rs);padding:14px 16px;transition:var(--tr);box-shadow:var(--shadow);}
+.txsc:hover{border-color:var(--orange);transform:translateY(-1px);}
+.txsv{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.1rem;font-weight:800;margin-bottom:2px;}
+.txsl{font-size:.7rem;color:var(--text3);}
+.txfs{display:flex;gap:7px;margin-bottom:16px;}
+.fbtn{background:var(--white);border:1.5px solid var(--border);color:var(--text2);padding:5px 13px;border-radius:var(--rp);font-size:.76rem;cursor:pointer;transition:var(--tr);font-family:'Inter',sans-serif;}
+.fbtn.active,.fbtn:hover{border-color:var(--orange);color:var(--orange);background:var(--orange-xl);}
+.txi{background:var(--white);border:1.5px solid var(--border);border-radius:var(--rs);padding:14px 16px;margin-bottom:7px;display:flex;align-items:center;gap:13px;transition:var(--tr);box-shadow:var(--shadow);}
+.txi:hover{border-color:var(--orange);transform:translateX(3px);box-shadow:var(--shadow-md);}
+.txic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.txic.ride{background:var(--orange-l);}.txic.topup{background:var(--navy-l);}
+.txd{flex:1;}
+.txtt{font-weight:600;font-size:.84rem;margin-bottom:2px;}
+.txdt{font-size:.7rem;color:var(--text3);}
+.txam{font-family:'Plus Jakarta Sans',sans-serif;font-size:.9rem;font-weight:700;text-align:right;flex-shrink:0;}
+.txam.debit{color:var(--red);}.txam.credit{color:var(--teal);}
+
+/* ── USSD ── */
+.ussd-wrap{max-width:680px;margin:0 auto;padding:32px 28px;}
+.ussd-phone{background:var(--navy-d);border-radius:24px;padding:20px;max-width:340px;margin:0 auto;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.ussd-phone-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.ussd-phone-bar span{font-size:.68rem;color:rgba(255,255,255,.5);}
+.ussd-scr{background:#000;border-radius:12px;padding:16px;font-family:monospace;font-size:.8rem;color:#00ff41;min-height:200px;border:2px solid #1a3a1a;white-space:pre-line;line-height:1.7;margin-bottom:12px;}
+.ussd-input-row{display:flex;gap:8px;}
+.ussd-inp{flex:1;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:8px;padding:9px 12px;color:#fff;font-family:monospace;font-size:.84rem;outline:none;transition:var(--tr);}
+.ussd-inp:focus{border-color:var(--orange);}
+.ussd-inp::placeholder{color:rgba(255,255,255,.4);}
+.btn-ussd{background:var(--orange);color:#fff;border:none;padding:9px 16px;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr);}
+.btn-ussd:hover{background:var(--orange-h);}
+.ussd-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.ukey{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:var(--tr);color:#fff;font-size:.9rem;font-weight:600;}
+.ukey:hover{background:var(--orange);border-color:var(--orange);}
+.ukey.del{background:rgba(220,38,38,.2);border-color:rgba(220,38,38,.3);color:var(--red);}
+.ukey.send{background:rgba(249,115,22,.25);border-color:var(--orange);color:var(--orange);}
+.ussd-instructions{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:24px;box-shadow:var(--shadow);}
+.ussd-instructions h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.ussd-step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start;}
+.ussd-step-num{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-size:.76rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ussd-step-body h4{font-size:.84rem;font-weight:600;margin-bottom:2px;}
+.ussd-step-body p{font-size:.76rem;color:var(--text2);line-height:1.5;}
+.ussd-code{display:inline-block;background:var(--navy-xl);color:var(--navy);padding:2px 8px;border-radius:4px;font-family:monospace;font-size:.82rem;font-weight:700;border:1px solid var(--navy-l);}
+
+/* ── MODALS ── */
+.mo{position:fixed;inset:0;background:rgba(10,20,50,.65);display:none;align-items:center;justify-content:center;z-index:500;backdrop-filter:blur(6px);padding:20px;}
+.mo.show{display:flex;}
+.mb{background:var(--white);border-radius:var(--rl);padding:32px;width:100%;max-width:460px;animation:pgIn .3s ease both;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);}
+.mb h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.15rem;font-weight:800;margin-bottom:4px;}
+.mb .sub{font-size:.82rem;color:var(--text2);margin-bottom:22px;line-height:1.5;}
+.mact{display:flex;gap:9px;margin-top:16px;}
+.auth-tabs{display:flex;margin-bottom:24px;background:var(--off);border-radius:var(--rs);padding:4px;gap:4px;}
+.auth-tab{flex:1;padding:9px;border:none;background:none;font-family:'Inter',sans-serif;font-size:.84rem;border-radius:6px;cursor:pointer;transition:var(--tr);font-weight:500;color:var(--text2);}
+.auth-tab.active{background:var(--white);color:var(--navy);font-weight:700;box-shadow:var(--shadow);}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--text3);font-size:.76rem;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.social-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;}
+.social-btn{background:var(--off);border:1.5px solid var(--border);border-radius:var(--rs);padding:10px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:var(--tr);font-size:.82rem;font-weight:500;color:var(--text2);font-family:'Inter',sans-serif;}
+.social-btn:hover{border-color:var(--orange);color:var(--navy);}
+.role-select{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;}
+.role-opt{background:var(--off);border:1.5px solid var(--border);border-radius:var(--rs);padding:12px 8px;cursor:pointer;transition:var(--tr);text-align:center;}
+.role-opt:hover{border-color:var(--orange);}
+.role-opt.sel{border-color:var(--orange);background:var(--orange-xl);}
+.role-opt-ico{font-size:1.3rem;margin-bottom:4px;}
+.role-opt-lbl{font-size:.72rem;color:var(--text2);font-weight:500;}
+.role-opt.sel .role-opt-lbl{color:var(--orange);font-weight:600;}
+.pw-strength{height:3px;border-radius:2px;margin-top:4px;transition:var(--tr);}
+.terms-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:14px;font-size:.76rem;color:var(--text2);}
+.terms-row input{margin-top:2px;accent-color:var(--orange);}
+.terms-row a{color:var(--orange);text-decoration:none;font-weight:500;}
+.amtg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.ao{background:var(--off);border:1.5px solid var(--border);color:var(--text);padding:10px;border-radius:var(--rs);font-family:'Plus Jakarta Sans',sans-serif;font-size:.84rem;font-weight:700;cursor:pointer;transition:var(--tr);text-align:center;}
+.ao:hover,.ao.sel{border-color:var(--orange);color:var(--orange);background:var(--orange-xl);}
+.sos-c{width:72px;height:72px;border-radius:50%;background:var(--red-l);border:3px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:1.9rem;margin:0 auto 14px;}
+.lost-steps{margin-bottom:16px;}
+.lost-step{display:flex;gap:10px;font-size:.8rem;margin-bottom:8px;align-items:flex-start;}
+.lost-step-ico{font-size:1rem;flex-shrink:0;margin-top:1px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--white);border:1.5px solid var(--border);padding:12px 16px;border-radius:var(--r);font-size:.84rem;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-lg);max-width:310px;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .hero-grid{grid-template-columns:1fr;}
+  .hcard{display:none;}
+  .stat-strip,.dstats,.agrid{grid-template-columns:1fr 1fr;}
+  .steps-grid,.srv-grid,.aigrid{grid-template-columns:1fr 1fr;}
+  .booking-layout,.dgrid,.alyt{grid-template-columns:1fr;}
+  #map{height:320px;}
+}
+@media(max-width:640px){
+  nav .nav-links{display:none;}
+  .hero{padding:36px 18px 32px;}
+  .hero h1{font-size:1.85rem;}
+  .wrap,.dw,.aw,.txw,.ussd-wrap{padding:16px 18px;}
+  .stat-strip,.txsum{grid-template-columns:1fr 1fr;}
+  .steps-grid{grid-template-columns:1fr 1fr;}
+  .srv-grid{grid-template-columns:1fr;}
+}
+/* Routing machine UI override */
+.leaflet-routing-container{background:var(--white);border-radius:var(--rs);box-shadow:var(--shadow-md);padding:12px;font-family:'Inter',sans-serif;font-size:.76rem;max-height:200px;overflow-y:auto;}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo" onclick="showPg('home')">
+      <div class="logo-icon">🚕</div>
+      <div class="logo-text">Smart Taxi<small>UGANDA</small></div>
+    </div>
+    <div class="nav-links" id="navlinks"></div>
+    <div class="nav-right" id="nav-right"></div>
+  </div>
+</nav>
+
+<!-- ═══ HOME ═══ -->
+<div id="home-page" class="page active">
+  <div class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-live"><span></span>LIVE · Uganda</div>
+        <h1>Smart transport,<em>when it matters most</em></h1>
+        <p class="hero-sub">Book rides, track vehicles, and pay fares seamlessly across Uganda. Verified drivers, transparent pricing, and real-time GPS — available to everyone.</p>
+        <div class="hero-btns">
+          <button class="btn-o" onclick="needAuth('book a ride',()=>showPg('home'))">🚕 Book a Ride</button>
+          <button class="btn-ghost" onclick="showPg('services')">🚀 View Services</button>
+          <button class="btn-ghost" onclick="showPg('ussd')">📱 USSD *123#</button>
+        </div>
+        <div class="hero-stats">
+          <div><div class="hs-val">1,200+</div><div class="hs-lbl">ACTIVE TAXIS</div></div>
+          <div><div class="hs-val">500 UGX</div><div class="hs-lbl">BASE RATE / KM</div></div>
+          <div><div class="hs-val">&lt;4 min</div><div class="hs-lbl">AVG PICKUP</div></div>
+        </div>
+      </div>
+      <div class="hcard" onclick="openM('auth-m')">
+        <div class="hcard-badge">GPS Powered</div>
+        <span class="hcard-ico">🚖</span>
+        <h3>Find your nearest taxi instantly</h3>
+        <p>GPS-powered matching connects you to a verified, registered driver in under 4 minutes.</p>
+        <div class="hcard-cta">Get started — it's free →</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="need-bar">
+      <div class="need-bar-l">
+        <h2>What do you need today?</h2>
+        <p>Sign in or register free to access ride booking, tracking and payments.</p>
+      </div>
+      <div class="need-bar-r">
+        <button class="btn-o-sm" onclick="showPg('services')">🚀 All Services</button>
+        <button class="btn-w-out" onclick="needAuth('book a ride',()=>scrollToBook())">🚕 Book a Ride</button>
+        <button class="btn-red-sm" onclick="openM('sos-m')">🆘 Emergency SOS</button>
+      </div>
+    </div>
+
+    <div class="sec-hdr"><span class="sec-title">⚙️ How Smart Taxi Works</span></div>
+    <div class="steps-grid">
+      <div class="step"><div class="step-num">1</div><h4>Create a Free Account</h4><p>Register with your name, phone, and a password. No SmartCard needed to get started.</p></div>
+      <div class="step"><div class="step-num">2</div><h4>Enter Your Destination</h4><p>Type your pickup and drop-off. The map calculates the exact route and fare automatically.</p></div>
+      <div class="step"><div class="step-num">3</div><h4>Get Matched Instantly</h4><p>The nearest verified driver receives your request and accepts in seconds.</p></div>
+      <div class="step"><div class="step-num">4</div><h4>Ride, Track & Pay</h4><p>Track in real time. Pay via Mobile Money or cash. Rate your driver after each trip.</p></div>
+    </div>
+
+    <div class="stat-strip">
+      <div class="ssc"><div class="ssc-val">1,248</div><div class="ssc-lbl">Active Vehicles Now</div></div>
+      <div class="ssc"><div class="ssc-val">8,432</div><div class="ssc-lbl">Registered Passengers</div></div>
+      <div class="ssc"><div class="ssc-val">500 UGX</div><div class="ssc-lbl">Base Rate per km</div></div>
+      <div class="ssc"><div class="ssc-val">&lt;4 min</div><div class="ssc-lbl">Average Pickup Time</div></div>
+    </div>
+
+    <div class="pill-strip">
+      <div class="cpill active">🚕 Standard Taxi</div>
+      <div class="cpill">🏍️ Boda Boda</div>
+      <div class="cpill">🚙 Special Hire</div>
+      <div class="cpill">🚐 Mini Bus</div>
+      <div class="cpill" onclick="needAuth('live tracking',()=>{})">📍 Live Tracking</div>
+      <div class="cpill" onclick="needAuth('mobile money',()=>{})">💳 Mobile Money</div>
+      <div class="cpill" onclick="openM('sos-m')">🆘 Emergency SOS</div>
+      <div class="cpill" onclick="showPg('ussd')">📱 USSD *123#</div>
+      <div class="cpill" onclick="openM('lost-m')">🔍 Lost & Found</div>
+    </div>
+
+    <!-- BOOKING SECTION -->
+    <div id="book-sec">
+      <div class="sec-hdr"><span class="sec-title">🗺️ Book a Ride</span></div>
+      <div id="sc-wrap" style="display:none;">
+        <div class="sc-card">
+          <div>
+            <div class="sc-name">💳 Nol SmartCard</div>
+            <div class="sc-lbl">Available Balance</div>
+            <div class="sc-bal" id="baldis">0 UGX</div>
+          </div>
+          <div class="sc-r">
+            <div class="sc-num" id="sc-num-display">—</div>
+            <button class="btn-tu" onclick="openM('topup-m')">Top Up</button>
+          </div>
+        </div>
+      </div>
+      <div id="booking-ui" style="display:none;">
+        <div class="booking-layout">
+          <div>
+            <div id="map"></div>
+            <div class="map-info-bar" id="map-info-bar">
+              <span>📍 <b id="mi-from">—</b></span>
+              <span>🎯 <b id="mi-to">—</b></span>
+              <span>📏 Distance: <b id="mi-dist">—</b></span>
+              <span>⏱️ ETA: <b id="mi-time">—</b></span>
+            </div>
+          </div>
+          <div class="bpanel">
+            <h3>🚕 Trip Details</h3>
+            <div class="mode-grid">
+              <div class="mpill sel" onclick="selMode(this,'Standard Taxi',1.0)"><span class="mpill-ico">🚕</span><span class="mpill-nm">Standard Taxi</span></div>
+              <div class="mpill" onclick="selMode(this,'Boda Boda',0.7)"><span class="mpill-ico">🏍️</span><span class="mpill-nm">Boda Boda</span></div>
+              <div class="mpill" onclick="selMode(this,'Special Hire',2.0)"><span class="mpill-ico">🚙</span><span class="mpill-nm">Special Hire</span></div>
+              <div class="mpill" onclick="selMode(this,'Mini Bus',0.5)"><span class="mpill-ico">🚐</span><span class="mpill-nm">Mini Bus</span></div>
+            </div>
+            <div class="fg">
+              <label class="fl">Pickup Location</label>
+              <div class="field-icon">
+                <span class="ico">📍</span>
+                <input class="fi" id="pickup" placeholder="e.g. Kampala City Center" oninput="geocodeLive('pickup')"/>
+              </div>
+              <div id="pickup-suggestions" style="position:relative;z-index:50;"></div>
+            </div>
+            <div class="fg">
+              <label class="fl">Drop-off Destination</label>
+              <div class="field-icon">
+                <span class="ico">🎯</span>
+                <input class="fi" id="dropoff" placeholder="e.g. Entebbe Airport" oninput="geocodeLive('dropoff')"/>
+              </div>
+              <div id="dropoff-suggestions" style="position:relative;z-index:50;"></div>
+            </div>
+            <div class="ai-hint">🤖 <span><b>AI Route Tip:</b> Enter locations above — the map will automatically calculate the shortest route and exact fare.</span></div>
+            <div class="fare-box" id="farebox">
+              <div class="frow"><span>Route Distance</span><b id="frd">—</b></div>
+              <div class="frow"><span>Base Rate</span><b>500 UGX/km</b></div>
+              <div class="frow"><span>Transport Mode</span><b id="frm">—</b></div>
+              <div class="frow"><span>Estimated Travel Time</span><b id="frtime">—</b></div>
+              <div class="frow"><span class="frow-t">Total Fare</span><b class="frow-t" id="frt">—</b></div>
+            </div>
+            <div class="drv-box" id="drvbox">
+              <div class="drv-av">👨</div>
+              <div class="drv-info">
+                <div class="drv-n" id="drv-name">Finding driver...</div>
+                <div class="drv-m" id="drv-meta">Searching nearby...</div>
+              </div>
+              <div class="drv-eta" id="drv-eta">—</div>
+            </div>
+            <button class="btn-full btn-full-o" onclick="calcFare()" style="margin-bottom:9px;">Calculate Fare & Find Taxi</button>
+            <div class="safety-row">
+              <button class="btn-sos" onclick="openM('sos-m')">🆘 SOS</button>
+              <button class="btn-sh" onclick="shareTrip()">📤 Share Trip</button>
+              <button class="btn-sh" style="background:var(--orange-xl);border-color:var(--orange-l);color:var(--orange);" onclick="openM('rating-m')">⭐ Rate</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="guest-prompt" class="guest-prompt">
+        <div style="font-size:2.5rem;margin-bottom:14px;">🔒</div>
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:8px;">Sign in to book a ride</div>
+        <div style="font-size:.84rem;color:var(--text2);margin-bottom:24px;max-width:360px;margin-left:auto;margin-right:auto;line-height:1.6;">Create a free account to access fare calculation, live GPS routing, driver matching, and Mobile Money payments.</div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-o" onclick="openM('auth-m')">Sign In or Register Free</button>
+        </div>
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);font-size:.78rem;color:var(--text3);">
+          No smartphone? <button onclick="showPg('ussd')" style="background:none;border:none;color:var(--orange);font-weight:600;cursor:pointer;font-size:.78rem;font-family:'Inter',sans-serif;">Use USSD *123# instead →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SERVICES ═══ -->
+<div id="services-page" class="page">
+  <div class="srv-hero">
+    <div class="srv-hero-inner">
+      <div class="hero-live" style="margin-bottom:14px;"><span></span>LIVE · Uganda</div>
+      <h1>Services Dashboard</h1>
+      <p>All Smart Taxi services in one place. Free services are open to everyone — premium services require a free account.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="pill-strip">
+      <div class="cpill active" onclick="selPill(this)">🚀 All Services</div>
+      <div class="cpill" onclick="selPill(this)">🚕 Ride Booking</div>
+      <div class="cpill" onclick="selPill(this)">🛡️ Safety</div>
+      <div class="cpill" onclick="selPill(this)">💳 Payments</div>
+      <div class="cpill" onclick="selPill(this)">🤖 Smart Tech</div>
+    </div>
+    <div class="srv-grid">
+      <div class="srv-card" onclick="needAuth('ride booking',()=>showPg('home'))">
+        <div class="srv-badge"><span class="chip co">GPS Matched</span></div>
+        <div class="srv-icon-wrap ico-o">🚕</div>
+        <h3>Book a Ride</h3>
+        <p>Request a Standard Taxi, Boda Boda, Special Hire, or Mini Bus. The system finds the nearest verified driver and calculates the exact fare from your route.</p>
+        <div class="srv-lock-row"><span>🔒 Free account required</span><button class="srv-lock-btn" onclick="event.stopPropagation();openM('auth-m')">Sign In / Register</button></div>
+      </div>
+      <div class="srv-card" onclick="needAuth('live tracking',()=>{})">
+        <div class="srv-badge"><span class="chip cn">Real-time GPS</span></div>
+        <div class="srv-icon-wrap ico-n">📍</div>
+        <h3>Live Vehicle Tracking</h3>
+        <p>Track your driver's position on an interactive map. Share your live trip link with a trusted contact so they can follow your journey.</p>
+        <div class="srv-lock-row"><span>🔒 Free account required</span><button class="srv-lock-btn" onclick="event.stopPropagation();openM('auth-m')">Sign In / Register</button></div>
+      </div>
+      <div class="srv-card" onclick="openM('sos-m')">
+        <div class="srv-badge"><span class="chip cr">Always Free</span></div>
+        <div class="srv-icon-wrap ico-r">🆘</div>
+        <h3>Emergency SOS</h3>
+        <p>One tap shares your GPS coordinates with emergency services and your saved contacts. No account needed — available 24/7 to everyone.</p>
+        <div class="srv-free-row">✅ Open to everyone — no sign-in required</div>
+      </div>
+      <div class="srv-card" onclick="needAuth('mobile money',()=>{})">
+        <div class="srv-badge"><span class="chip co">MTN · Airtel</span></div>
+        <div class="srv-icon-wrap ico-o">💳</div>
+        <h3>Mobile Money Payments</h3>
+        <p>Top up your Nol SmartCard and pay fares instantly using MTN Mobile Money or Airtel Money. Full transaction history included.</p>
+        <div class="srv-lock-row"><span>🔒 Free account required</span><button class="srv-lock-btn" onclick="event.stopPropagation();openM('auth-m')">Sign In / Register</button></div>
+      </div>
+      <div class="srv-card" onclick="needAuth('smart routing',()=>{})">
+        <div class="srv-badge"><span class="chip cn">AI-Powered</span></div>
+        <div class="srv-icon-wrap ico-n">🤖</div>
+        <h3>AI Smart Routing</h3>
+        <p>Predicts traffic congestion, suggests the fastest route, and calculates accurate fares based on real-time road conditions.</p>
+        <div class="srv-lock-row"><span>🔒 Registered users only</span><button class="srv-lock-btn" onclick="event.stopPropagation();openM('auth-m')">Sign In</button></div>
+      </div>
+      <div class="srv-card" onclick="showPg('ussd')">
+        <div class="srv-badge"><span class="chip ct">Any Phone</span></div>
+        <div class="srv-icon-wrap ico-t">📱</div>
+        <h3>USSD Access (*123#)</h3>
+        <p>Dial *123# on any basic phone to book rides, check your balance, and manage bookings — no internet or smartphone required.</p>
+        <div class="srv-free-row">✅ Works on all phones — no internet needed</div>
+      </div>
+      <div class="srv-card" onclick="needAuth('driver matching',()=>{})">
+        <div class="srv-badge"><span class="chip co">Verified</span></div>
+        <div class="srv-icon-wrap ico-o">🚗</div>
+        <h3>Verified Driver Matching</h3>
+        <p>All drivers register with a National ID and valid driving licence. The system automatically matches you to the closest verified driver.</p>
+        <div class="srv-lock-row"><span>🔒 Free account required</span><button class="srv-lock-btn" onclick="event.stopPropagation();openM('auth-m')">Sign In / Register</button></div>
+      </div>
+      <div class="srv-card" onclick="openM('lost-m')">
+        <div class="srv-badge"><span class="chip ct">Open to All</span></div>
+        <div class="srv-icon-wrap ico-t">🔍</div>
+        <h3>Lost & Found</h3>
+        <p>Left something in a taxi? Submit a report — all active drivers are notified to check their vehicles. No account needed.</p>
+        <div class="srv-free-row">✅ Open to everyone — no sign-in required</div>
+      </div>
+      <div class="srv-card" onclick="needAuth('driver ratings',()=>{})">
+        <div class="srv-badge"><span class="chip cn">Quality Control</span></div>
+        <div class="srv-icon-wrap ico-n">⭐</div>
+        <h3>Driver Ratings & Feedback</h3>
+        <p>Rate your driver after each trip. Ratings are used to maintain service quality and recognise the best-performing drivers.</p>
+        <div class="srv-lock-row"><span>🔒 Free account required</span><button class="srv-lock-btn" onclick="event.stopPropagation();openM('auth-m')">Sign In</button></div>
+      </div>
+    </div>
+    <div class="stat-strip">
+      <div class="ssc"><div class="ssc-val">1,248</div><div class="ssc-lbl">Active Vehicles</div></div>
+      <div class="ssc"><div class="ssc-val">8,432</div><div class="ssc-lbl">Registered Passengers</div></div>
+      <div class="ssc"><div class="ssc-val">500 UGX</div><div class="ssc-lbl">Base Rate per km</div></div>
+      <div class="ssc"><div class="ssc-val">&lt;4 min</div><div class="ssc-lbl">Average Pickup Time</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DRIVER ═══ -->
+<div id="driver-page" class="page">
+  <div class="dw">
+    <div class="dw-top">
+      <div><h2>Driver Dashboard</h2><p id="driver-welcome">Welcome back. Here's your performance today.</p></div>
+      <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
+        <div class="otog"><div class="odot on" id="odot"></div><span class="olbl" id="olbl">Online</span><button class="togbtn" onclick="togOnline()">Toggle</button></div>
+        <button class="btn-o-sm" onclick="openM('earn-m')">💰 Withdraw</button>
+      </div>
+    </div>
+    <div class="dstats">
+      <div class="dsc"><div class="dsc-ico">🛣️</div><div class="dsc-v">18</div><div class="dsc-l">Rides Today</div><div class="dsc-ch">↑ 3 vs yesterday</div></div>
+      <div class="dsc"><div class="dsc-ico">💰</div><div class="dsc-v">87,500</div><div class="dsc-l">Earnings (UGX)</div><div class="dsc-ch">↑ 12% vs average</div></div>
+      <div class="dsc"><div class="dsc-ico">⭐</div><div class="dsc-v">4.8</div><div class="dsc-l">Passenger Rating</div><div class="dsc-ch">Top 10% of drivers</div></div>
+      <div class="dsc"><div class="dsc-ico">📍</div><div class="dsc-v">341 km</div><div class="dsc-l">Distance Covered</div><div class="dsc-ch">Est. fuel: 34,100 UGX</div></div>
+    </div>
+    <div class="ai-tip">🤖 <div><b>AI Insight:</b> Demand will spike at <b>Kampala CBD</b> in 20 minutes. Head there now to reduce your wait time by up to 60%.</div></div>
+    <div class="dgrid">
+      <div>
+        <div class="sh"><h3>Incoming Ride Requests</h3><span class="chip co">3 nearby</span></div>
+        <div id="rreqs">
+          <div class="rc" id="req1"><div class="rct"><div><div class="rr">Kampala City Center → Entebbe Airport</div><div class="rm"><span>📍 2.1 km away</span><span>🚕 Standard Taxi</span><span>38 km trip</span></div></div><div class="rf">19,000 UGX</div></div><div class="ract"><button class="btn-acc" onclick="accRide('req1','Kampala → Entebbe Airport',19000)">✔ Accept</button><button class="btn-dec" onclick="decRide('req1')">✗ Decline</button></div></div>
+          <div class="rc" id="req2"><div class="rct"><div><div class="rr">Ntinda Market → Nakawa</div><div class="rm"><span>📍 0.8 km away</span><span>🏍️ Boda Boda</span><span>7 km trip</span></div></div><div class="rf">3,500 UGX</div></div><div class="ract"><button class="btn-acc" onclick="accRide('req2','Ntinda → Nakawa',3500)">✔ Accept</button><button class="btn-dec" onclick="decRide('req2')">✗ Decline</button></div></div>
+          <div class="rc" id="req3"><div class="rct"><div><div class="rr">Kololo Hill → Makerere University</div><div class="rm"><span>📍 1.4 km away</span><span>🚐 Mini Bus</span><span>5 km trip</span></div></div><div class="rf">2,500 UGX</div></div><div class="ract"><button class="btn-acc" onclick="accRide('req3','Kololo → Makerere',2500)">✔ Accept</button><button class="btn-dec" onclick="decRide('req3')">✗ Decline</button></div></div>
+        </div>
+      </div>
+      <div><div class="sh"><h3>Your Location</h3></div><div id="driver-map"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN ═══ -->
+<div id="admin-page" class="page">
+  <div class="aw">
+    <div class="aw-hero"><div><h2>🏛️ Admin Control Centre</h2><p>Monitor all vehicles, approve drivers, and manage platform operations.</p></div><span class="chip ct">● System Operational</span></div>
+    <div class="agrid">
+      <div class="asc"><div style="font-size:1.1rem;margin-bottom:5px;">🚕</div><div class="asc-v">1,248</div><div class="asc-l">Active Vehicles</div></div>
+      <div class="asc"><div style="font-size:1.1rem;margin-bottom:5px;">👥</div><div class="asc-v">8,432</div><div class="asc-l">Registered Passengers</div></div>
+      <div class="asc"><div style="font-size:1.1rem;margin-bottom:5px;">📋</div><div class="asc-v">12</div><div class="asc-l">Drivers Pending Approval</div></div>
+      <div class="asc"><div style="font-size:1.1rem;margin-bottom:5px;">💰</div><div class="asc-v">42.6M</div><div class="asc-l">Revenue Today (UGX)</div></div>
+    </div>
+    <div class="alyt">
+      <div><div class="sh" style="margin-bottom:9px;"><h3>🗺️ Live Vehicle Tracking</h3><span class="chip co">Real-time GPS</span></div><div id="admin-map"></div></div>
+      <div>
+        <div class="sh" style="margin-bottom:9px;"><h3>⚠️ Alerts</h3></div>
+        <div class="alert-c danger"><div class="at-t">Unlicensed Vehicle Detected</div><div class="at-d">UAX 099K · Kampala Road · 2 minutes ago</div><div class="abtns"><button class="abf" onclick="showT('🚔','Alert forwarded to Traffic Police','#dc2626')">Flag to Police</button><button class="abo" onclick="showT('✅','Alert dismissed','var(--teal)')">Dismiss</button></div></div>
+        <div class="alert-c warn"><div class="at-t">SOS Alert Triggered</div><div class="at-d">Passenger on Entebbe Road · 5 minutes ago</div><div class="abtns"><button class="abf" onclick="showT('🚨','Emergency services dispatched','#dc2626')">Dispatch Help</button><button class="abo" onclick="showT('✅','Marked resolved','var(--teal)')">Resolved</button></div></div>
+        <div class="alert-c info"><div class="at-t">Traffic Congestion — AI Prediction</div><div class="at-d">Kampala CBD · Expected 5–7pm today</div><div class="abtns"><button class="abo" onclick="showT('📢','Drivers notified via app and SMS','var(--navy)')">Notify Drivers</button></div></div>
+      </div>
+    </div>
+    <div class="sh" style="margin-bottom:12px;"><h3>🚗 Driver Approval Queue</h3><span class="chip co">12 pending</span></div>
+    <div style="background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin-bottom:20px;">
+      <div style="overflow-x:auto;"><table>
+        <thead><tr><th>DRIVER</th><th>NATIONAL ID</th><th>LICENSE NO.</th><th>VEHICLE</th><th>MODE</th><th>STATUS</th><th>ACTION</th></tr></thead>
+        <tbody>
+          <tr><td><div class="drn">Ssekandi Paul</div><div class="dri">DRV-00234</div></td><td>CM92004789B</td><td>DL-2024-88234</td><td>UAB 234D</td><td><span class="chip co">Taxi</span></td><td><span class="chip cm" id="s1">Pending</span></td><td id="a1"><button class="btn-app" onclick="appDrv('s1','a1','Ssekandi Paul')">Approve</button><button class="btn-rej" onclick="rejDrv('s1','a1','Ssekandi Paul')">Reject</button></td></tr>
+          <tr><td><div class="drn">Nakato Aisha</div><div class="dri">DRV-00235</div></td><td>KL88012345C</td><td>DL-2023-77123</td><td>UBB 890F</td><td><span class="chip cn">Boda</span></td><td><span class="chip cm" id="s2">Pending</span></td><td id="a2"><button class="btn-app" onclick="appDrv('s2','a2','Nakato Aisha')">Approve</button><button class="btn-rej" onclick="rejDrv('s2','a2','Nakato Aisha')">Reject</button></td></tr>
+          <tr><td><div class="drn">Ochieng Moses</div><div class="dri">DRV-00236</div></td><td>AB77034512D</td><td>DL-2022-55089</td><td>UCC 112G</td><td><span class="chip ct">Special</span></td><td><span class="chip cm" id="s3">Pending</span></td><td id="a3"><button class="btn-app" onclick="appDrv('s3','a3','Ochieng Moses')">Approve</button><button class="btn-rej" onclick="rejDrv('s3','a3','Ochieng Moses')">Reject</button></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="sh" style="margin-bottom:12px;"><h3>🤖 AI Insights & Predictions</h3><span class="chip cn">Live</span></div>
+    <div class="aigrid">
+      <div class="aic"><div class="aico">📈</div><div class="ait">Demand Hotspots</div><div class="aib">High demand predicted at <span class="aih">Kampala CBD</span> and <span class="aih">Wandegeya</span> 5–8pm. Deploy <span class="aih">+40 taxis</span> to those zones now.</div></div>
+      <div class="aic"><div class="aico">🛣️</div><div class="ait">Smart Routing Active</div><div class="aib">Entebbe Road congested. Rerouting via <span class="aih">Northern Bypass</span> — saving avg. 18 min per trip across 340 active vehicles.</div></div>
+      <div class="aic"><div class="aico">💹</div><div class="ait">Revenue Forecast</div><div class="aib">Today projected: <span class="aih">58.4M UGX</span> (+8% vs last Tuesday). Peak window: <span class="aih">6–9pm</span>.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TRANSACTIONS ═══ -->
+<div id="history-page" class="page">
+  <div class="txw">
+    <div class="txtop">
+      <h2>Transaction History</h2>
+      <div class="bbal"><span>SmartCard Balance</span><b id="balbadge">0 UGX</b></div>
+    </div>
+    <div class="txsum">
+      <div class="txsc"><div class="txsv" id="tspent" style="color:var(--red)">0 UGX</div><div class="txsl">Total Spent</div></div>
+      <div class="txsc"><div class="txsv" id="ttopup" style="color:var(--teal)">0 UGX</div><div class="txsl">Total Topped Up</div></div>
+      <div class="txsc"><div class="txsv" id="trides">0</div><div class="txsl">Total Rides</div></div>
+    </div>
+    <div class="txfs">
+      <button class="fbtn active" onclick="filtTx('all',this)">All</button>
+      <button class="fbtn" onclick="filtTx('ride',this)">Rides</button>
+      <button class="fbtn" onclick="filtTx('topup',this)">Top-ups</button>
+    </div>
+    <div id="txlist"></div>
+  </div>
+</div>
+
+<!-- ═══ USSD PAGE ═══ -->
+<div id="ussd-page" class="page">
+  <div class="ussd-wrap">
+    <div class="sec-hdr" style="margin-bottom:24px;">
+      <span class="sec-title">📱 USSD Access — Dial *123#</span>
+      <span class="chip ct">Works on any phone</span>
+    </div>
+
+    <!-- Instructions -->
+    <div class="ussd-instructions">
+      <h3>📋 How to Use USSD</h3>
+      <div class="ussd-step">
+        <div class="ussd-step-num">1</div>
+        <div class="ussd-step-body">
+          <h4>Dial the USSD code</h4>
+          <p>On any mobile phone — smartphone or basic phone — dial <span class="ussd-code">*123#</span> and press the call button. No internet required.</p>
+        </div>
+      </div>
+      <div class="ussd-step">
+        <div class="ussd-step-num">2</div>
+        <div class="ussd-step-body">
+          <h4>Choose a menu option</h4>
+          <p>A menu appears on your screen. Type the number next to the option you want (e.g. type <span class="ussd-code">1</span> to book a ride) and press <span class="ussd-code">Send</span> or <span class="ussd-code">OK</span>.</p>
+        </div>
+      </div>
+      <div class="ussd-step">
+        <div class="ussd-step-num">3</div>
+        <div class="ussd-step-body">
+          <h4>Follow the prompts</h4>
+          <p>The system guides you step by step. For ride booking, enter your pickup location name, then your destination. The system confirms your booking via SMS.</p>
+        </div>
+      </div>
+      <div class="ussd-step">
+        <div class="ussd-step-num">4</div>
+        <div class="ussd-step-body">
+          <h4>Receive confirmation</h4>
+          <p>You will receive an SMS with your driver's name, vehicle plate, and estimated arrival time. To cancel, dial <span class="ussd-code">*123#</span> again and choose option <span class="ussd-code">4</span>.</p>
+        </div>
+      </div>
+      <div style="background:var(--orange-xl);border:1px solid var(--orange-l);border-radius:var(--rs);padding:12px 14px;font-size:.78rem;color:var(--orange-h);margin-top:6px;">
+        💡 <b>Tip:</b> To check your SmartCard balance at any time, dial <span class="ussd-code">*123*2#</span> as a shortcut. To book directly, dial <span class="ussd-code">*123*1#</span>.
+      </div>
+    </div>
+
+    <!-- Phone simulator -->
+    <div class="sec-hdr" style="margin-bottom:16px;">
+      <span class="sec-title">📟 Live USSD Simulator</span>
+      <span style="font-size:.76rem;color:var(--text3);">Try it out below</span>
+    </div>
+    <div class="ussd-phone">
+      <div class="ussd-phone-bar">
+        <span>📶 Smart Taxi</span>
+        <span>🔋 100%</span>
+      </div>
+      <div class="ussd-scr" id="uscr">Smart Taxi Uganda
+════════════════
+Dial *123# to begin
+
+Main Menu:
+1. Book a Ride
+2. Check Balance
+3. Trip History
+4. Cancel Booking
+5. Top Up SmartCard
+6. Emergency SOS
+0. Exit
+
+Enter option:</div>
+      <div class="ussd-input-row">
+        <input class="ussd-inp" id="uinp" placeholder="Type option..." onkeydown="if(event.key==='Enter')sendUSSD()"/>
+        <button class="btn-ussd" onclick="sendUSSD()">Send ▶</button>
+      </div>
+      <div class="ussd-keys">
+        <div class="ukey" onclick="appendUSSD('1')">1</div>
+        <div class="ukey" onclick="appendUSSD('2')">2</div>
+        <div class="ukey" onclick="appendUSSD('3')">3</div>
+        <div class="ukey" onclick="appendUSSD('4')">4</div>
+        <div class="ukey" onclick="appendUSSD('5')">5</div>
+        <div class="ukey" onclick="appendUSSD('6')">6</div>
+        <div class="ukey" onclick="appendUSSD('7')">7</div>
+        <div class="ukey" onclick="appendUSSD('8')">8</div>
+        <div class="ukey" onclick="appendUSSD('9')">9</div>
+        <div class="ukey del" onclick="clearUSSD()">⌫</div>
+        <div class="ukey" onclick="appendUSSD('0')">0</div>
+        <div class="ukey send" onclick="sendUSSD()">OK ▶</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- AUTH (Register + Login combined) -->
+<div class="mo" id="auth-m">
+  <div class="mb" style="max-width:480px;">
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-reg" onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-form">
+      <h3>Welcome back</h3>
+      <p class="sub">Sign in to your Smart Taxi account</p>
+      <div class="fg">
+        <label class="fl">Phone Number or Email</label>
+        <div class="field-icon"><span class="ico">👤</span><input class="fi" id="l-identifier" placeholder="e.g. 0772000000 or you@email.com"/></div>
+      </div>
+      <div class="fg">
+        <label class="fl">Password</label>
+        <div class="field-icon" style="position:relative;">
+          <span class="ico">🔒</span>
+          <input class="fi" id="l-password" type="password" placeholder="Your password"/>
+          <button class="pw-toggle" onclick="togglePW('l-password',this)">👁</button>
+        </div>
+      </div>
+      <div id="login-err" style="color:var(--red);font-size:.76rem;margin-bottom:10px;display:none;padding:8px 12px;background:var(--red-l);border-radius:var(--rs);"></div>
+      <button class="btn-full btn-full-o" onclick="doLogin()">Sign In</button>
+      <div style="text-align:right;margin-top:8px;"><button style="background:none;border:none;color:var(--orange);font-size:.76rem;cursor:pointer;font-family:'Inter',sans-serif;" onclick="showT('📧','Password reset link would be sent in production','var(--navy)')">Forgot password?</button></div>
+      <div class="divider">or continue with</div>
+      <div class="social-btns">
+        <button class="social-btn" onclick="showT('🔗','Google Sign-In available in production','var(--navy)')">🔵 Google</button>
+        <button class="social-btn" onclick="showT('🔗','Facebook Sign-In available in production','var(--navy)')">🔷 Facebook</button>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="reg-form" style="display:none;">
+      <h3>Create your account</h3>
+      <p class="sub">Join Smart Taxi — it's completely free</p>
+      <div style="margin-bottom:18px;">
+        <label class="fl" style="margin-bottom:8px;">I am registering as</label>
+        <div class="role-select">
+          <div class="role-opt sel" onclick="selRegRole(this,'passenger')" id="ro-passenger">
+            <div class="role-opt-ico">🧍</div>
+            <div class="role-opt-lbl">Passenger</div>
+          </div>
+          <div class="role-opt" onclick="selRegRole(this,'driver')" id="ro-driver">
+            <div class="role-opt-ico">🚗</div>
+            <div class="role-opt-lbl">Driver</div>
+          </div>
+          <div class="role-opt" onclick="selRegRole(this,'admin')" id="ro-admin">
+            <div class="role-opt-ico">🏛️</div>
+            <div class="role-opt-lbl">Admin</div>
+          </div>
+        </div>
+      </div>
+      <div class="frow2">
+        <div class="fg"><label class="fl">First Name</label><input class="fi" id="r-fname" placeholder="e.g. John"/></div>
+        <div class="fg"><label class="fl">Last Name</label><input class="fi" id="r-lname" placeholder="e.g. Okello"/></div>
+      </div>
+      <div class="fg"><label class="fl">Phone Number</label><div class="field-icon"><span class="ico">📱</span><input class="fi" id="r-phone" placeholder="+256 772 000 000" type="tel"/></div></div>
+      <div class="fg"><label class="fl">Email Address (optional)</label><div class="field-icon"><span class="ico">✉️</span><input class="fi" id="r-email" placeholder="you@example.com" type="email"/></div></div>
+      <div class="fg">
+        <label class="fl">Password</label>
+        <div class="field-icon" style="position:relative;">
+          <span class="ico">🔒</span>
+          <input class="fi" id="r-password" type="password" placeholder="Min. 8 characters" oninput="checkPWStrength(this.value)"/>
+          <button class="pw-toggle" onclick="togglePW('r-password',this)">👁</button>
+        </div>
+        <div class="pw-strength" id="pw-bar" style="background:var(--border);"></div>
+        <div id="pw-hint" style="font-size:.7rem;color:var(--text3);margin-top:3px;">Enter a password</div>
+      </div>
+      <!-- Driver-only fields -->
+      <div id="driver-extra" style="display:none;">
+        <div class="fg"><label class="fl">National ID Number</label><input class="fi" id="r-nid" placeholder="e.g. CM92004789B"/></div>
+        <div class="fg"><label class="fl">Driving Licence Number</label><input class="fi" id="r-licence" placeholder="e.g. DL-2024-88234"/></div>
+        <div class="fg"><label class="fl">Vehicle Plate Number</label><input class="fi" id="r-plate" placeholder="e.g. UAB 234D"/></div>
+      </div>
+      <div class="terms-row">
+        <input type="checkbox" id="r-terms"/>
+        <label for="r-terms">I agree to the <a href="#" onclick="showT('📄','Terms available in production','var(--navy)')">Terms of Service</a> and <a href="#" onclick="showT('📄','Privacy Policy available in production','var(--navy)')">Privacy Policy</a></label>
+      </div>
+      <div id="reg-err" style="color:var(--red);font-size:.76rem;margin-bottom:10px;display:none;padding:8px 12px;background:var(--red-l);border-radius:var(--rs);"></div>
+      <button class="btn-full btn-full-o" onclick="doRegister()">Create Free Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOS -->
+<div class="mo" id="sos-m">
+  <div class="mb">
+    <div class="sos-c">🆘</div>
+    <h3 style="text-align:center;color:var(--red);">Emergency SOS</h3>
+    <p class="sub" style="text-align:center;">Your GPS location will be sent to emergency services and your saved contacts immediately. No account required.</p>
+    <button class="btn-full btn-full-r" onclick="trigSOS()" style="margin-bottom:9px;">🚨 Send Emergency Alert Now</button>
+    <button class="btn-out" style="width:100%;" onclick="closeM('sos-m')">Cancel — I'm Safe</button>
+  </div>
+</div>
+
+<!-- TOP UP -->
+<div class="mo" id="topup-m">
+  <div class="mb">
+    <h3>💳 Top Up SmartCard</h3>
+    <p class="sub">Select an amount to add to your Nol SmartCard. Payment via MTN or Airtel Mobile Money.</p>
+    <div class="amtg">
+      <div class="ao" onclick="selAmt(this,50000)">50,000 UGX</div>
+      <div class="ao" onclick="selAmt(this,100000)">100,000 UGX</div>
+      <div class="ao" onclick="selAmt(this,200000)">200,000 UGX</div>
+      <div class="ao" onclick="selAmt(this,500000)">500,000 UGX</div>
+    </div>
+    <div class="fg"><label class="fl">Mobile Money Number</label><input class="fi" id="tu-phone" placeholder="e.g. 0772 000000" type="tel"/></div>
+    <div class="fg"><label class="fl">Provider</label><select class="fs" id="tu-provider"><option>MTN Mobile Money</option><option>Airtel Money</option></select></div>
+    <div class="mact"><button class="btn-out" style="flex:1;" onclick="closeM('topup-m')">Cancel</button><button class="btn-full btn-full-o" style="flex:2;width:auto;" onclick="confTopup()">Confirm Top Up</button></div>
+  </div>
+</div>
+
+<!-- LOST & FOUND -->
+<div class="mo" id="lost-m">
+  <div class="mb">
+    <h3>🔍 Lost & Found</h3>
+    <p class="sub">Report a lost item from a recent trip. All active drivers will be notified to check their vehicles.</p>
+    <div class="lost-steps">
+      <div class="lost-step"><div class="lost-step-ico">1️⃣</div><div>Describe your item as clearly as possible including colour, brand and contents.</div></div>
+      <div class="lost-step"><div class="lost-step-ico">2️⃣</div><div>Enter the approximate date and time of your trip.</div></div>
+      <div class="lost-step"><div class="lost-step-ico">3️⃣</div><div>Provide a contact number. If a driver finds the item, they will call you directly.</div></div>
+    </div>
+    <div class="fg"><label class="fl">Item Description</label><input class="fi" placeholder="e.g. Black leather bag with laptop inside"/></div>
+    <div class="frow2">
+      <div class="fg"><label class="fl">Date of Trip</label><input class="fi" type="date"/></div>
+      <div class="fg"><label class="fl">Approx. Time</label><input class="fi" type="time"/></div>
+    </div>
+    <div class="fg"><label class="fl">Your Contact Number</label><input class="fi" placeholder="+256 772 000000" type="tel"/></div>
+    <div class="mact"><button class="btn-out" style="flex:1;" onclick="closeM('lost-m')">Cancel</button><button class="btn-full btn-full-o" style="flex:2;width:auto;" onclick="closeM('lost-m');showT('🔍','Report submitted! Drivers have been notified.','var(--teal)')">Submit Report</button></div>
+  </div>
+</div>
+
+<!-- RATING -->
+<div class="mo" id="rating-m">
+  <div class="mb">
+    <h3>⭐ Rate Your Driver</h3>
+    <p class="sub">Your feedback helps maintain service quality and rewards great drivers.</p>
+    <div style="text-align:center;margin:20px 0;">
+      <div style="font-size:2rem;letter-spacing:6px;cursor:pointer;" id="star-display">⭐⭐⭐⭐⭐</div>
+      <div style="font-size:.74rem;color:var(--text3);margin-top:6px;">Tap a star to adjust your rating</div>
+    </div>
+    <div class="fg"><label class="fl">Comment (optional)</label><input class="fi" placeholder="e.g. Very professional and on time"/></div>
+    <div class="mact"><button class="btn-out" style="flex:1;" onclick="closeM('rating-m')">Skip</button><button class="btn-full btn-full-o" style="flex:2;width:auto;" onclick="closeM('rating-m');showT('⭐','Rating submitted! Thank you.','var(--orange)')">Submit Rating</button></div>
+  </div>
+</div>
+
+<!-- WITHDRAW -->
+<div class="mo" id="earn-m">
+  <div class="mb">
+    <h3>💰 Withdraw Earnings</h3>
+    <p class="sub">Transfer your daily earnings to your Mobile Money account instantly.</p>
+    <div style="background:var(--orange-xl);border:1.5px solid #fed7aa;border-radius:var(--rs);padding:14px;margin-bottom:16px;text-align:center;">
+      <div style="font-size:.72rem;color:var(--orange);margin-bottom:3px;font-weight:600;">Available to Withdraw</div>
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.5rem;font-weight:800;color:var(--orange);">87,500 UGX</div>
+    </div>
+    <div class="fg"><label class="fl">Mobile Money Number</label><input class="fi" placeholder="e.g. 0772 000000" type="tel"/></div>
+    <div class="fg"><label class="fl">Provider</label><select class="fs"><option>MTN Mobile Money</option><option>Airtel Money</option></select></div>
+    <div class="mact"><button class="btn-out" style="flex:1;" onclick="closeM('earn-m')">Cancel</button><button class="btn-full btn-full-o" style="flex:2;width:auto;" onclick="closeM('earn-m');showT('✅','87,500 UGX sent to your Mobile Money!','var(--teal)')">Withdraw All</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="ticon">✅</span><span id="tmsg"></span></div>
+
+<script>
+// ══════════════════════════════════════════
+// USER STORE (localStorage for persistence)
+// ══════════════════════════════════════════
+const DB_KEY = 'smarttaxi_users';
+const SESSION_KEY = 'smarttaxi_session';
+
+function getUsers(){ try{ return JSON.parse(localStorage.getItem(DB_KEY)||'[]'); }catch(e){ return []; }}
+function saveUsers(u){ localStorage.setItem(DB_KEY, JSON.stringify(u)); }
+function getSession(){ try{ return JSON.parse(localStorage.getItem(SESSION_KEY)||'null'); }catch(e){ return null; }}
+function saveSession(s){ localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
+function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+
+// ── STATE ──
+let currentUser = null;
+let balance = 0;
+let selTopup = 0;
+let selModeV = 'Standard Taxi';
+let selModeM = 1.0;
+let drvOnline = true;
+let regRole = 'passenger';
+let map, drvMap, admMap, routingControl;
+let routeDistKm = 0;
+let routeTimeMin = 0;
+const RATE = 500;
+let txns = [];
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+function boot(){
+  const session = getSession();
+  if(session){
+    const users = getUsers();
+    const user = users.find(u=>u.id === session.id);
+    if(user){ loginSuccess(user, false); return; }
+  }
+  setGuestUI();
+}
+
+// ══════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════
+function switchAuthTab(tab){
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-reg').classList.toggle('active', tab==='register');
+  document.getElementById('login-form').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('reg-form').style.display = tab==='register' ? 'block' : 'none';
+}
+
+function togglePW(id, btn){
+  const inp = document.getElementById(id);
+  inp.type = inp.type==='password' ? 'text' : 'password';
+  btn.textContent = inp.type==='password' ? '👁' : '🙈';
+}
+
+function selRegRole(el, role){
+  regRole = role;
+  document.querySelectorAll('.role-opt').forEach(r=>r.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('driver-extra').style.display = role==='driver' ? 'block' : 'none';
+}
+
+function checkPWStrength(pw){
+  const bar = document.getElementById('pw-bar');
+  const hint = document.getElementById('pw-hint');
+  const s = pw.length;
+  if(!pw){ bar.style.background=var_border(); bar.style.width='100%'; hint.textContent='Enter a password'; hint.style.color='var(--text3)'; return; }
+  if(s < 6){ bar.style.background='#dc2626'; hint.textContent='Too short'; hint.style.color='#dc2626'; }
+  else if(s < 10){ bar.style.background='#f97316'; hint.textContent='Could be stronger'; hint.style.color='#f97316'; }
+  else { bar.style.background='#0d9488'; hint.textContent='Strong password ✓'; hint.style.color='#0d9488'; }
+}
+function var_border(){ return '#dde3f0'; }
+
+function doLogin(){
+  const id = document.getElementById('l-identifier').value.trim();
+  const pw = document.getElementById('l-password').value;
+  const errEl = document.getElementById('login-err');
+  if(!id || !pw){ showLoginErr('Please enter your phone/email and password.'); return; }
+  const users = getUsers();
+  const user = users.find(u=>(u.phone===id||u.email===id) && u.password===pw);
+  if(!user){ showLoginErr('Incorrect phone/email or password. Please try again.'); return; }
+  errEl.style.display='none';
+  closeM('auth-m');
+  loginSuccess(user, true);
+}
+
+function doRegister(){
+  const fname = document.getElementById('r-fname').value.trim();
+  const lname = document.getElementById('r-lname').value.trim();
+  const phone = document.getElementById('r-phone').value.trim();
+  const pw    = document.getElementById('r-password').value;
+  const email = document.getElementById('r-email').value.trim();
+  const terms = document.getElementById('r-terms').checked;
+  if(!fname||!lname){ showRegErr('Please enter your full name.'); return; }
+  if(!phone){ showRegErr('Phone number is required.'); return; }
+  if(pw.length < 6){ showRegErr('Password must be at least 6 characters.'); return; }
+  if(!terms){ showRegErr('Please accept the Terms of Service to continue.'); return; }
+  if(regRole==='driver'){
+    const nid = document.getElementById('r-nid').value.trim();
+    const lic = document.getElementById('r-licence').value.trim();
+    const plte = document.getElementById('r-plate').value.trim();
+    if(!nid||!lic||!plte){ showRegErr('Drivers must provide National ID, licence, and vehicle plate.'); return; }
+  }
+  const users = getUsers();
+  if(users.find(u=>u.phone===phone)){ showRegErr('An account with this phone number already exists.'); return; }
+  const newUser = {
+    id: 'U'+Date.now(),
+    fname, lname,
+    name: fname+' '+lname,
+    phone, email, password: pw,
+    role: regRole,
+    balance: 100000, // starter balance
+    scNum: genSCNum(),
+    txns: [{type:'topup',title:'Welcome Bonus',date:fmtDate(),amount:100000}],
+    createdAt: new Date().toISOString()
+  };
+  users.push(newUser);
+  saveUsers(users);
+  closeM('auth-m');
+  loginSuccess(newUser, true);
+  showT('🎉',`Welcome, ${fname}! Your account is ready.`,'var(--teal)');
+}
+
+function genSCNum(){ return Array.from({length:10},()=>Math.floor(Math.random()*10)).join('').replace(/(.{4})/g,'$1 ').trim(); }
+
+function loginSuccess(user, saveS){
+  currentUser = user;
+  balance = user.balance || 0;
+  txns = user.txns || [];
+  if(saveS) saveSession({id: user.id});
+  setLoggedInUI(user);
+  showT('👋',`Welcome back, ${user.fname || user.name}!`,'var(--orange)');
+  if(user.role==='driver'){ showPg('driver'); setTimeout(initDrvMap,200); }
+  else if(user.role==='admin'){ showPg('admin'); setTimeout(initAdmMap,200); }
+  else showPg('home');
+}
+
+function showLoginErr(msg){ const e=document.getElementById('login-err'); e.textContent=msg; e.style.display='block'; }
+function showRegErr(msg){ const e=document.getElementById('reg-err'); e.textContent=msg; e.style.display='block'; }
+
+function signOut(){
+  clearSession();
+  currentUser = null; balance = 0; txns = [];
+  setGuestUI();
+  showPg('home');
+  showT('👋','You have been signed out.','var(--teal)');
+}
+
+// ══════════════════════════════════════════
+// UI BUILDERS
+// ══════════════════════════════════════════
+const GUEST_NAV=[{l:'🏠 Home',p:'home'},{l:'🚀 Services',p:'services'},{l:'📱 USSD',p:'ussd'},{l:'🆘 Emergency',fn:"openM('sos-m')"}];
+const PASS_NAV=[{l:'🏠 Home',p:'home'},{l:'🚀 Services',p:'services'},{l:'📱 USSD',p:'ussd'},{l:'📋 My Trips',p:'history'}];
+const DRV_NAV=[{l:'🏠 Home',p:'home'},{l:'🚗 Dashboard',p:'driver'},{l:'🚀 Services',p:'services'},{l:'📱 USSD',p:'ussd'},{l:'📋 Earnings',p:'history'}];
+const ADM_NAV=[{l:'🏠 Home',p:'home'},{l:'🏛️ Admin',p:'admin'},{l:'🚀 Services',p:'services'},{l:'📋 Reports',p:'history'}];
+
+function buildNav(cfg){
+  document.getElementById('navlinks').innerHTML = cfg.map(n=>{
+    if(n.p) return `<button class="nl" onclick="showPg('${n.p}',this)">${n.l}</button>`;
+    return `<button class="nl" onclick="${n.fn}">${n.l}</button>`;
+  }).join('');
+  document.querySelector('#navlinks .nl')?.classList.add('active');
+}
+
+function setGuestUI(){
+  currentUser = null;
+  document.getElementById('nav-right').innerHTML=`
+    <div class="live-pill"><span class="live-dot"></span>LIVE · Uganda</div>
+    <button class="btn-nav-out" onclick="openM('auth-m')">Sign In</button>
+    <button class="btn-nav-fill" onclick="openM('auth-m')">Register Free</button>`;
+  buildNav(GUEST_NAV);
+  document.getElementById('booking-ui').style.display='none';
+  document.getElementById('guest-prompt').style.display='block';
+  document.getElementById('sc-wrap').style.display='none';
+}
+
+function setLoggedInUI(user){
+  const initials = (user.fname||user.name||'U')[0].toUpperCase();
+  document.getElementById('nav-right').innerHTML=`
+    <div class="live-pill"><span class="live-dot"></span>LIVE · Uganda</div>
+    <div class="user-chip" onclick="showPg('history')">
+      <div class="u-av">${initials}</div>
+      <div><div class="u-name">${user.fname||user.name}</div><div class="u-role">${user.role}</div></div>
+    </div>
+    <button class="btn-nav-out" onclick="signOut()">Sign Out</button>`;
+  const cfg = user.role==='driver'?DRV_NAV:user.role==='admin'?ADM_NAV:PASS_NAV;
+  buildNav(cfg);
+  document.getElementById('booking-ui').style.display = user.role!=='admin' ? 'block' : 'none';
+  document.getElementById('guest-prompt').style.display='none';
+  document.getElementById('sc-wrap').style.display = user.role!=='admin' ? 'block' : 'none';
+  updBal();
+  if(user.role==='driver') document.getElementById('driver-welcome').textContent=`Welcome back, ${user.fname||user.name}. Here's your performance today.`;
+  if(!map && user.role!=='admin') setTimeout(initHomeMap, 200);
+}
+
+// ══════════════════════════════════════════
+// PAGES
+// ══════════════════════════════════════════
+function showPg(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(name+'-page').classList.add('active');
+  document.querySelectorAll('.nl').forEach(l=>l.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  if(name==='history'){ renderTx('all'); renderSum(); updBal(); }
+  if(name==='driver' && !drvMap) setTimeout(initDrvMap, 200);
+  if(name==='admin' && !admMap) setTimeout(initAdmMap, 200);
+}
+
+function needAuth(feature, cb){
+  if(!currentUser){ openM('auth-m'); showT('🔒',`Sign in to access ${feature}`,'var(--navy)'); return; }
+  cb();
+}
+
+function scrollToBook(){ document.getElementById('book-sec').scrollIntoView({behavior:'smooth'}); }
+function selPill(el){ document.querySelectorAll('#services-page .cpill').forEach(c=>c.classList.remove('active')); el.classList.add('active'); }
+
+// ══════════════════════════════════════════
+// MAPS + ROUTING (OpenStreetMap / OSRM)
+// ══════════════════════════════════════════
+const KLA = [0.3476, 32.5825];
+const LIGHT = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const ATTR = '© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors';
+
+function mkMap(id, zoom, dark){
+  const m = L.map(id,{zoomControl:true}).setView(KLA, zoom);
+  L.tileLayer(dark?DARK:LIGHT,{attribution:ATTR,maxZoom:19}).addTo(m);
+  return m;
+}
+
+function initHomeMap(){
+  if(map) return;
+  map = mkMap('map', 13, false);
+  // User location marker
+  const userIcon = L.divIcon({html:'<div style="width:14px;height:14px;background:#1a2b5e;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 4px rgba(26,43,94,.2)"></div>',iconSize:[14,14],iconAnchor:[7,7],className:''});
+  L.marker(KLA, {icon:userIcon}).addTo(map).bindPopup('<b>📍 Your Location</b><br>Kampala, Uganda').openPopup();
+  // Demo nearby drivers
+  const drvIcon = L.divIcon({html:'<div style="background:#f97316;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2)">🚕</div>',iconSize:[28,28],iconAnchor:[14,14],className:''});
+  [[0.352,32.576,'Okello J.'],[0.345,32.590,'Muwanga P.'],[0.341,32.568,'Nakato A.']].forEach(d=>{
+    L.marker([d[0],d[1]],{icon:drvIcon}).addTo(map).bindPopup(`<b>${d[2]}</b><br>⭐ 4.8 · Available`);
+  });
+  // Try geolocation
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      map.setView(ll, 14);
+      L.marker(ll,{icon:userIcon}).addTo(map).bindPopup('📍 Your actual location').openPopup();
+    }, ()=>{});
+  }
+}
+
+function initDrvMap(){
+  if(drvMap) return;
+  drvMap = mkMap('driver-map', 14, true);
+  const ico = L.divIcon({html:'<div style="background:#f97316;color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #fff;">🚗</div>',iconSize:[32,32],iconAnchor:[16,16],className:''});
+  L.marker(KLA,{icon:ico}).addTo(drvMap).bindPopup('🚗 Your Location').openPopup();
+  if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(p=>{ drvMap.setView([p.coords.latitude,p.coords.longitude],15); },()=>{}); }
+}
+
+function initAdmMap(){
+  if(admMap) return;
+  admMap = mkMap('admin-map', 12, true);
+  const ico = L.divIcon({html:'<div style="background:#f97316;color:#fff;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.4);">🚕</div>',className:''});
+  [[0.352,32.576,'UAX 123B'],[0.345,32.590,'UBB 456C'],[0.341,32.568,'UCC 789D'],[0.360,32.580,'UDD 012E'],[0.335,32.595,'UEE 345F']].forEach(v=>{
+    L.marker([v[0],v[1]],{icon:ico}).addTo(admMap).bindPopup(`🚕 <b>${v[2]}</b>`);
+  });
+}
+
+// ── GEOCODING (Nominatim) ──
+let geocodeTimers = {};
+function geocodeLive(field){
+  clearTimeout(geocodeTimers[field]);
+  geocodeTimers[field] = setTimeout(()=>doGeocode(field), 500);
+}
+
+async function doGeocode(field){
+  const val = document.getElementById(field).value.trim();
+  const sugDiv = document.getElementById(field+'-suggestions');
+  if(val.length < 3){ sugDiv.innerHTML=''; return; }
+  try{
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(val+', Uganda')}&format=json&limit=4&addressdetails=1`);
+    const data = await res.json();
+    sugDiv.innerHTML = data.length ? `<div style="position:absolute;width:100%;background:#fff;border:1.5px solid var(--border);border-radius:0 0 8px 8px;box-shadow:var(--shadow-md);z-index:100;max-height:160px;overflow-y:auto;">${
+      data.map(d=>`<div onclick="pickSuggestion('${field}','${d.display_name.replace(/'/g,"\\'")}',${d.lat},${d.lon})" style="padding:9px 13px;cursor:pointer;font-size:.8rem;border-bottom:1px solid var(--border);transition:background .15s;" onmouseover="this.style.background='var(--off)'" onmouseout="this.style.background='#fff'">📍 ${d.display_name.split(',').slice(0,3).join(', ')}</div>`).join('')
+    }</div>` : '';
+  } catch(e){ sugDiv.innerHTML=''; }
+}
+
+const coords = {};
+function pickSuggestion(field, name, lat, lon){
+  document.getElementById(field).value = name.split(',').slice(0,2).join(', ');
+  document.getElementById(field+'-suggestions').innerHTML = '';
+  coords[field] = [parseFloat(lat), parseFloat(lon)];
+  if(coords.pickup && coords.dropoff) calcRoute();
+}
+
+// ── ROUTING ──
+function calcRoute(){
+  if(!map) return;
+  if(routingControl) map.removeControl(routingControl);
+  const from = coords.pickup;
+  const to = coords.dropoff;
+  document.getElementById('mi-from').textContent = document.getElementById('pickup').value.split(',')[0];
+  document.getElementById('mi-to').textContent = document.getElementById('dropoff').value.split(',')[0];
+  routingControl = L.Routing.control({
+    waypoints:[L.latLng(from[0],from[1]), L.latLng(to[0],to[1])],
+    lineOptions:{styles:[{color:'#f97316',weight:5,opacity:.85}]},
+    showAlternatives:false,
+    fitSelectedRoutes:true,
+    router: L.Routing.osrmv1({serviceUrl:'https://router.project-osrm.org/route/v1'}),
+    createMarker:(i,wp)=>{
+      const ic = L.divIcon({html:`<div style="background:${i===0?'#1a2b5e':'#f97316'};color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid #fff;font-weight:700;">${i===0?'A':'B'}</div>`,iconSize:[26,26],iconAnchor:[13,13],className:''});
+      return L.marker(wp.latLng,{icon:ic});
+    }
+  }).on('routesfound',e=>{
+    const r = e.routes[0].summary;
+    routeDistKm = (r.totalDistance/1000).toFixed(1);
+    routeTimeMin = Math.ceil(r.totalTime/60);
+    document.getElementById('mi-dist').textContent = routeDistKm+' km';
+    document.getElementById('mi-time').textContent = routeTimeMin+' min';
+    // Auto-fill fare
+    document.getElementById('frd').textContent = routeDistKm+' km';
+    document.getElementById('frtime').textContent = routeTimeMin+' min';
+    document.getElementById('frm').textContent = `×${selModeM} (${selModeV})`;
+    const fare = Math.round(routeDistKm * RATE * selModeM);
+    document.getElementById('frt').textContent = fare.toLocaleString()+' UGX';
+    document.getElementById('farebox').classList.add('show');
+  }).addTo(map);
+}
+
+// ── FARE CALCULATION ──
+function selMode(el, mode, mult){
+  document.querySelectorAll('.mpill').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  selModeV=mode; selModeM=mult;
+  if(routeDistKm>0) updateFareDisplay();
+}
+
+function updateFareDisplay(){
+  const fare = Math.round(routeDistKm * RATE * selModeM);
+  document.getElementById('frm').textContent = `×${selModeM} (${selModeV})`;
+  document.getElementById('frt').textContent = fare.toLocaleString()+' UGX';
+}
+
+function calcFare(){
+  if(!currentUser){ openM('auth-m'); showT('🔒','Sign in to book a ride','var(--navy)'); return; }
+  const pu = document.getElementById('pickup').value.trim();
+  const dr = document.getElementById('dropoff').value.trim();
+  if(!pu||!dr){ showT('⚠️','Enter pickup and drop-off locations','var(--orange)'); return; }
+  if(!coords.pickup||!coords.dropoff){ showT('ℹ️','Select a location from the suggestions to calculate the route','var(--navy)'); return; }
+  const fare = Math.round(routeDistKm * RATE * selModeM);
+  if(fare <= 0){ showT('⚠️','Route not calculated yet. Select locations from suggestions.','var(--orange)'); return; }
+  if(fare > balance){ showT('❌','Insufficient balance — please top up your SmartCard','#dc2626'); return; }
+  // Show driver
+  const drivers=[{n:'Okello James',v:'UAX 123B · Toyota Corolla · ⭐ 4.9',eta:'~4 min'},{n:'Muwanga Peter',v:'UBB 456C · Honda Fit · ⭐ 4.7',eta:'~6 min'},{n:'Nakato Aisha',v:'UCC 789D · Toyota IST · ⭐ 4.8',eta:'~5 min'}];
+  const d = drivers[Math.floor(Math.random()*drivers.length)];
+  document.getElementById('drv-name').textContent = d.n+' ✔';
+  document.getElementById('drv-meta').textContent = d.v;
+  document.getElementById('drv-eta').textContent = d.eta;
+  document.getElementById('drvbox').classList.add('show');
+  balance -= fare;
+  txns.unshift({type:'ride',title:`${pu.split(',')[0]} → ${dr.split(',')[0]}`,date:fmtDate(),amount:-fare,mode:selModeV});
+  persistUser();
+  updBal();
+  showT('🚕',`${d.n} is on the way! Arriving in ${d.eta}`,'var(--teal)');
+}
+
+// ── BALANCE ──
+function updBal(){
+  const f = balance.toLocaleString()+' UGX';
+  ['baldis','balbadge'].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=f; });
+  if(currentUser){ document.getElementById('sc-num-display').textContent = currentUser.scNum||'—'; }
+}
+
+// ── TOP UP ──
+function selAmt(el,amt){ document.querySelectorAll('.ao').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); selTopup=amt; }
+function confTopup(){
+  if(!selTopup){ showT('⚠️','Please select an amount first','var(--orange)'); return; }
+  const phone = document.getElementById('tu-phone').value.trim();
+  if(!phone){ showT('⚠️','Enter your Mobile Money number','var(--orange)'); return; }
+  balance += selTopup;
+  txns.unshift({type:'topup',title:'SmartCard Top-Up',date:fmtDate(),amount:selTopup});
+  persistUser();
+  updBal();
+  closeM('topup-m');
+  showT('✅',`${selTopup.toLocaleString()} UGX added to your SmartCard!`,'var(--teal)');
+  selTopup=0;
+}
+
+function persistUser(){
+  if(!currentUser) return;
+  currentUser.balance = balance;
+  currentUser.txns = txns;
+  const users = getUsers();
+  const idx = users.findIndex(u=>u.id===currentUser.id);
+  if(idx>-1){ users[idx]=currentUser; saveUsers(users); }
+}
+
+// ── DRIVER ──
+function togOnline(){
+  drvOnline=!drvOnline;
+  document.getElementById('odot').className='odot '+(drvOnline?'on':'off');
+  document.getElementById('olbl').textContent=drvOnline?'Online':'Offline';
+  showT(drvOnline?'🟢':'🔴',drvOnline?'You are now Online':'You are Offline',drvOnline?'var(--teal)':'#9ca3af');
+}
+function accRide(id,route,fare){ rmCard(id); txns.unshift({type:'ride',title:route,date:fmtDate(),amount:fare,mode:selModeV}); showT('✅','Ride accepted! Navigate to pickup.','var(--teal)'); }
+function decRide(id){ rmCard(id); showT('↩️','Ride request declined.','#9ca3af'); }
+function rmCard(id){ const e=document.getElementById(id); if(e){e.style.transition='all .3s';e.style.opacity='0';e.style.transform='translateX(12px)';setTimeout(()=>e.remove(),300);} }
+
+// ── ADMIN ──
+function appDrv(sid,aid,name){ document.getElementById(sid).outerHTML='<span class="chip cg">Approved</span>'; document.getElementById(aid).innerHTML='<span style="color:var(--teal);font-size:.76rem;font-weight:600;">✔ Done</span>'; showT('✅',`${name} approved as driver`,'var(--teal)'); }
+function rejDrv(sid,aid,name){ document.getElementById(sid).outerHTML='<span class="chip cr">Rejected</span>'; document.getElementById(aid).innerHTML='<span style="color:var(--red);font-size:.76rem;font-weight:600;">✗ Rejected</span>'; showT('❌',`${name} application rejected`,'#dc2626'); }
+
+// ── TRANSACTIONS ──
+function renderTx(f){
+  const data = f==='all'?txns:txns.filter(t=>t.type===f);
+  document.getElementById('txlist').innerHTML = data.length ? data.map((t,i)=>`
+    <div class="txi" style="animation-delay:${i*.04}s">
+      <div class="txic ${t.type}">${t.type==='topup'?'💳':'🚕'}</div>
+      <div class="txd"><div class="txtt">${t.title}</div><div class="txdt">${t.date}${t.mode?' · '+t.mode:''}</div></div>
+      <div class="txam ${t.amount<0?'debit':'credit'}">${t.amount<0?'−':'+'}${Math.abs(t.amount).toLocaleString()} UGX</div>
+    </div>`).join('')
+  : '<div style="text-align:center;padding:40px;color:var(--text3);font-size:.86rem;">No transactions yet</div>';
+}
+function renderSum(){
+  const sp=txns.filter(t=>t.amount<0).reduce((a,t)=>a+Math.abs(t.amount),0);
+  const tp=txns.filter(t=>t.amount>0).reduce((a,t)=>a+t.amount,0);
+  document.getElementById('tspent').textContent=sp.toLocaleString()+' UGX';
+  document.getElementById('ttopup').textContent=tp.toLocaleString()+' UGX';
+  document.getElementById('trides').textContent=txns.filter(t=>t.type==='ride').length;
+}
+function filtTx(f,btn){ document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderTx(f); }
+
+// ── SAFETY ──
+function trigSOS(){ closeM('sos-m'); showT('🚨','SOS sent! Emergency services & contacts have been notified.','#dc2626'); }
+function shareTrip(){
+  if(!currentUser){ showT('🔒','Sign in to share your trip','var(--navy)'); return; }
+  if(navigator.clipboard){ navigator.clipboard.writeText('https://smarttaxi.ug/track/'+currentUser.id.slice(-6)).then(()=>showT('📤','Trip tracking link copied to clipboard!','var(--navy)')); }
+  else showT('📤','Trip link: smarttaxi.ug/track/'+currentUser?.id?.slice(-6)||'—','var(--navy)');
+}
+
+// ── USSD SIMULATOR ──
+let ussdState = 'main';
+let ussdBookStep = 0;
+let ussdBookData = {};
+const MAIN_MENU = `Smart Taxi Uganda
+════════════════
+Main Menu:
+1. Book a Ride
+2. Check Balance
+3. Trip History
+4. Cancel Booking
+5. Top Up SmartCard
+6. Emergency SOS
+0. Exit
+
+Enter option:`;
+
+function appendUSSD(v){ document.getElementById('uinp').value += v; }
+function clearUSSD(){ const i=document.getElementById('uinp'); i.value=i.value.slice(0,-1); }
+
+function sendUSSD(){
+  const inp = document.getElementById('uinp');
+  const v = inp.value.trim();
+  if(!v) return;
+  inp.value = '';
+  processUSSD(v);
+}
+
+function processUSSD(v){
+  const scr = document.getElementById('uscr');
+  const bal = currentUser ? balance.toLocaleString()+' UGX' : 'Sign in to check';
+
+  if(ussdState==='main'){
+    if(v==='1'){ ussdState='book1'; scr.textContent=`Book a Ride\n════════════════\nEnter your pickup location:\n(e.g. Kampala City Center)\n\nType location and press OK:`; }
+    else if(v==='2'){ scr.textContent=`Check Balance\n════════════════\nSmartCard Balance:\n${bal}\n\n0. Back to Menu\n\nPress OK:`; ussdState='result'; }
+    else if(v==='3'){
+      const recent = txns.slice(0,3).map((t,i)=>`${i+1}. ${t.title.substring(0,22)}\n   ${t.amount<0?'−':'+'}${Math.abs(t.amount).toLocaleString()} UGX`).join('\n');
+      scr.textContent=`Trip History\n════════════════\n${recent||'No trips yet'}\n\n0. Back to Menu\n\nPress OK:`;
+      ussdState='result';
+    }
+    else if(v==='4'){ scr.textContent=`Cancel Booking\n════════════════\nNo active booking found.\n\n0. Back to Menu\n\nPress OK:`; ussdState='result'; }
+    else if(v==='5'){ ussdState='topup'; scr.textContent=`Top Up SmartCard\n════════════════\nSelect amount:\n1. 50,000 UGX\n2. 100,000 UGX\n3. 200,000 UGX\n4. 500,000 UGX\n\n0. Back\n\nEnter option:`; }
+    else if(v==='6'){ scr.textContent=`🆘 EMERGENCY SOS\n════════════════\nSending your GPS location\nto emergency services...\n\n✅ Alert sent!\nHelp is on the way.\n\n0. Back to Menu`; ussdState='result'; showT('🚨','SOS sent via USSD!','#dc2626'); }
+    else if(v==='0'){ scr.textContent=`Thank you for using\nSmart Taxi Uganda.\n\nDial *123# to start again.\n\nStay safe! 🚕`; ussdState='exit'; }
+    else { scr.textContent=`Invalid option "${v}".\n\n${MAIN_MENU}`; }
+  }
+  else if(ussdState==='book1'){
+    ussdBookData.pickup = v;
+    ussdState='book2';
+    scr.textContent=`Book a Ride\n════════════════\nPickup: ${v}\n\nEnter destination:\n(e.g. Entebbe Airport)\n\nType destination and press OK:`;
+  }
+  else if(ussdState==='book2'){
+    ussdBookData.dropoff = v;
+    const fare = Math.round(15 * RATE * 1.0);
+    ussdState='book3';
+    scr.textContent=`Book a Ride\n════════════════\nFrom: ${ussdBookData.pickup}\nTo: ${v}\nEst. Fare: ~${fare.toLocaleString()} UGX\n\nConfirm booking?\n1. Yes — Book Now\n2. No — Cancel\n\nEnter option:`;
+  }
+  else if(ussdState==='book3'){
+    if(v==='1'){
+      ussdState='main';
+      scr.textContent=`✅ Booking Confirmed!\n════════════════\nFrom: ${ussdBookData.pickup}\nTo: ${ussdBookData.dropoff}\n\nDriver: Okello James\nVehicle: UAX 123B\nETA: ~5 minutes\n\nYou will receive\nan SMS confirmation.\n\n0. Back to Menu`;
+      ussdState='result';
+      showT('🚕','Ride booked via USSD! Driver Okello James on the way.','var(--teal)');
+    } else { ussdState='main'; scr.textContent=`Booking cancelled.\n\n${MAIN_MENU}`; }
+  }
+  else if(ussdState==='topup'){
+    const amounts={1:50000,2:100000,3:200000,4:500000};
+    if(amounts[v]){
+      if(currentUser){ balance+=amounts[v]; txns.unshift({type:'topup',title:'USSD Top-Up',date:fmtDate(),amount:amounts[v]}); persistUser(); updBal(); }
+      scr.textContent=`✅ Top-Up Successful!\n════════════════\nAmount: ${amounts[v].toLocaleString()} UGX\nNew Balance: ${balance.toLocaleString()} UGX\n\nThank you!\n\n0. Back to Menu`;
+      ussdState='result';
+    } else if(v==='0'){ ussdState='main'; scr.textContent=MAIN_MENU; }
+    else { scr.textContent=`Invalid option.\n\n${document.getElementById('uscr').textContent}`; }
+  }
+  else if(ussdState==='result'||ussdState==='exit'){
+    ussdState='main';
+    scr.textContent=MAIN_MENU;
+  }
+}
+
+function resetUSSD(){ ussdState='main'; ussdBookData={}; document.getElementById('uscr').textContent=MAIN_MENU; document.getElementById('uinp').value=''; }
+
+// ── MODALS ──
+function openM(id){ document.getElementById(id).classList.add('show'); }
+function closeM(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
+
+// ── TOAST ──
+let toastTimer;
+function showT(icon,msg,bc='var(--orange)'){
+  clearTimeout(toastTimer);
+  const t=document.getElementById('toast');
+  document.getElementById('ticon').textContent=icon;
+  document.getElementById('tmsg').textContent=msg;
+  t.style.borderColor=bc; t.classList.add('show');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),4000);
+}
+
+// ── UTILS ──
+function fmtDate(){ const n=new Date(); return n.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+', '+n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+
+// ── BOOT ──
+boot();
+</script>
+</body>
+</html>
